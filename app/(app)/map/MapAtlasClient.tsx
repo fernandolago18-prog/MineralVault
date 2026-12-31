@@ -111,6 +111,7 @@ function getMineMeta(mine: Mine | null | undefined): {
   code?: string
   precision?: 'exacta' | 'aproximada'
   location_note?: string
+  mindat_loc_id?: number
 } {
   if (!mine || !mine.metadata || typeof mine.metadata !== 'object' || Array.isArray(mine.metadata)) {
     return {}
@@ -120,6 +121,7 @@ function getMineMeta(mine: Mine | null | undefined): {
     code: typeof m.code === 'string' ? m.code : undefined,
     precision: m.precision === 'aproximada' ? 'aproximada' : m.precision === 'exacta' ? 'exacta' : undefined,
     location_note: typeof m.location_note === 'string' ? m.location_note : undefined,
+    mindat_loc_id: typeof m.mindat_loc_id === 'number' ? m.mindat_loc_id : undefined,
   }
 }
 
@@ -896,6 +898,11 @@ export default function MapAtlasClient({
                         {meta.code.toUpperCase()}
                       </span>
                     )}
+                    {meta.mindat_loc_id && (
+                      <span className="badge badge-violet" style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.6rem' }}>
+                        Mindat #{meta.mindat_loc_id}
+                      </span>
+                    )}
                     {meta.precision && (
                       <span
                         className={`badge ${meta.precision === 'exacta' ? 'badge-emerald' : ''}`}
@@ -1083,7 +1090,10 @@ export default function MapAtlasClient({
                   className="btn btn-secondary btn-sm"
                   style={{ width: '100%' }}
                 >
-                  <ExternalLink size={13} /> Web oficial / Referencia
+                  <ExternalLink size={13} />{' '}
+                  {selectedMine.external_url.includes('mindat.org')
+                    ? 'Ver ficha en Mindat.org'
+                    : 'Web oficial / Referencia'}
                 </a>
               )}
 
@@ -1153,8 +1163,12 @@ export default function MapAtlasClient({
                   <div className="map-kpi-label">Ejemplares ubicados</div>
                 </div>
                 <div className="map-kpi">
-                  <div className="map-kpi-val">{stats.sierraMines}</div>
-                  <div className="map-kpi-label">En La Unión</div>
+                  <div className="map-kpi-val">
+                    {viewMode === 'la-union' ? stats.sierraMines : Object.keys(continentCounts).length}
+                  </div>
+                  <div className="map-kpi-label">
+                    {viewMode === 'la-union' ? 'En La Unión' : 'Continentes'}
+                  </div>
                 </div>
               </div>
 

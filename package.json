@@ -10,7 +10,8 @@
     "seed:mindat": "npx tsx scripts/seed-mindat.ts",
     "seed:dry-run": "npx tsx scripts/seed-mindat.ts --dry-run",
     "seed:reset": "npx tsx scripts/seed-mindat.ts --reset",
-    "seed:check": "npx tsx scripts/check-db.ts"
+    "seed:check": "npx tsx scripts/check-db.ts",
+    "seed:mindat-mines": "npx tsx scripts/seed-mindat-mines.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

@@ -6,6 +6,7 @@
 import type { Continent, Mine, MineStatus, MineType } from '@/types/database'
 import { inferContinentFromCountry, parseDmsToDecimal, utm30NToLatLng } from './continents'
 import laUnionRawData from './la-union-mines-data.json'
+import worldMindatRawData from './world-mines-mindat.json'
 
 export interface RawLaUnionMine {
   id: string
@@ -191,6 +192,37 @@ export const SIERRA_MINERA_SEED_MINES: Mine[] = (laUnionRawData as RawLaUnionMin
   updated_at: '2026-12-31T00:00:00.000Z',
 }))
 
+/** Catálogo oficial local de las grandes minas del mundo verificadas en Mindat.org API v1 */
+export const WORLD_MINDAT_MINES: Mine[] = (worldMindatRawData as Array<Record<string, unknown>>).map(raw => ({
+  id: `seed-${String(raw.slug)}`,
+  slug: String(raw.slug),
+  user_id: null,
+  name: String(raw.name),
+  alt_names: Array.isArray(raw.alt_names) ? (raw.alt_names as string[]) : [],
+  district: (raw.district as string | null) ?? null,
+  sector: (raw.sector as string | null) ?? null,
+  municipality: (raw.municipality as string | null) ?? null,
+  region: (raw.region as string | null) ?? null,
+  country: String(raw.country ?? 'España'),
+  country_code: (raw.country_code as string | null) ?? null,
+  continent: (raw.continent as Continent) ?? 'Europe',
+  latitude: Number(raw.latitude),
+  longitude: Number(raw.longitude),
+  altitude_m: (raw.altitude_m as number | null) ?? null,
+  mine_type: (raw.mine_type as MineType) ?? 'underground',
+  status: (raw.status as MineStatus) ?? 'historical',
+  active_period: (raw.active_period as string | null) ?? null,
+  geology: (raw.geology as string | null) ?? null,
+  description: (raw.description as string | null) ?? null,
+  main_minerals: Array.isArray(raw.main_minerals) ? (raw.main_minerals as string[]) : [],
+  access_notes: (raw.access_notes as string | null) ?? null,
+  external_url: (raw.external_url as string | null) ?? null,
+  metadata: (raw.metadata as Mine['metadata']) ?? null,
+  is_featured_zone: false,
+  created_at: '2026-12-31T00:00:00.000Z',
+  updated_at: '2026-12-31T00:00:00.000Z',
+}))
+
 function normKey(s: string): string {
   return s
     .toLowerCase()
@@ -200,7 +232,7 @@ function normKey(s: string): string {
     .trim()
 }
 
-/** Fusiona minas de Supabase con el catálogo local de las 40 minas evitando duplicados */
+/** Fusiona minas de Supabase con los catálogos locales (La Unión + Mindat mundial) evitando duplicados */
 export function mergeMinesWithSeed(dbMines: Mine[]): Mine[] {
   const seenSlugs = new Set<string>()
   const seenNames = new Set<string>()
@@ -212,7 +244,7 @@ export function mergeMinesWithSeed(dbMines: Mine[]): Mine[] {
     seenNames.add(normKey(m.name))
   }
 
-  for (const s of SIERRA_MINERA_SEED_MINES) {
+  for (const s of [...SIERRA_MINERA_SEED_MINES, ...WORLD_MINDAT_MINES]) {
     if ((s.slug && seenSlugs.has(s.slug.toLowerCase())) || seenNames.has(normKey(s.name))) {
       continue
     }
