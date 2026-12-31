@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import AddSpecimenModal from '@/components/catalog/AddSpecimenModal'
 import { getStreakColors, MINERAL_CLASS_LABELS, CRYSTAL_SYSTEM_LABELS, VALID_3D_SYSTEMS, getDriveImageUrl, matchesSearch, sanitizeChemicalFormula } from '@/types/database'
-import { Gem, Layers, Sparkles, MapPin, Star, Plus } from 'lucide-react'
+import { Gem, Layers, Sparkles, MapPin, Star, Plus, Globe2 } from 'lucide-react'
 
 interface CollectionClientProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,7 +56,7 @@ export default function CollectionClient({ items, driveConnected, userId }: Coll
     if (!activeMineralForAdd) return
     try {
       const { files, ...fields } = specimenData
-      const { data, error } = await (supabase
+      let { data, error } = await (supabase
         .from('user_collection') as any)
         .insert({
           user_id: userId,
@@ -66,6 +66,24 @@ export default function CollectionClient({ items, driveConnected, userId }: Coll
         })
         .select()
         .single()
+
+      // Fallback si la migración 029 aún no se ha aplicado en Supabase
+      if (error && (error.code === 'PGRST204' || error.code === '42703' || /mine_id|origin_lat|origin_lng|origin_country|origin_continent/i.test(String(error.message)))) {
+        const { mine_id, origin_lat, origin_lng, origin_country, origin_continent, ...legacyFields } = fields
+        void mine_id; void origin_lat; void origin_lng; void origin_country; void origin_continent
+        const retry = await (supabase
+          .from('user_collection') as any)
+          .insert({
+            user_id: userId,
+            mineral_id: activeMineralForAdd.id,
+            status: 'owned',
+            ...legacyFields
+          })
+          .select()
+          .single()
+        data = retry.data
+        error = retry.error
+      }
 
       if (error) throw error
 
@@ -201,26 +219,35 @@ export default function CollectionClient({ items, driveConnected, userId }: Coll
           </p>
         </div>
         
-        {!driveConnected && (
-          <div style={{ 
-            padding: '0.75rem 1rem', background: 'rgba(245,158,11,0.06)', 
-            border: '1px solid rgba(245,158,11,0.2)', borderRadius: 'var(--radius-md)',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem',
-            maxWidth: '100%'
-          }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <p style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-amber)', marginBottom: '0.1rem' }}>
-                Google Drive desconectado
-              </p>
-              <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                Conéctalo para respaldar tus fotos automáticamente.
-              </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link href="/map" style={{ textDecoration: 'none' }}>
+            <button type="button" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Globe2 size={15} style={{ color: 'var(--accent-gold)' }} />
+              Ver Mapa Minero
+            </button>
+          </Link>
+
+          {!driveConnected && (
+            <div style={{ 
+              padding: '0.75rem 1rem', background: 'rgba(245,158,11,0.06)', 
+              border: '1px solid rgba(245,158,11,0.2)', borderRadius: 'var(--radius-md)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem',
+              maxWidth: '100%'
+            }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <p style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-amber)', marginBottom: '0.1rem' }}>
+                  Google Drive desconectado
+                </p>
+                <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                  Conéctalo para respaldar tus fotos automáticamente.
+                </p>
+              </div>
+              <a href="/api/auth/google/connect">
+                <button className="btn btn-secondary btn-sm" style={{ whiteSpace: 'nowrap' }}>Conectar</button>
+              </a>
             </div>
-            <a href="/api/auth/google/connect">
-              <button className="btn btn-secondary btn-sm" style={{ whiteSpace: 'nowrap' }}>Conectar</button>
-            </a>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Selector de Pestañas: Mis Ejemplares vs Lista de Deseos */}
@@ -665,8 +692,27 @@ export default function CollectionClient({ items, driveConnected, userId }: Coll
                                 </span>
                               )}
                               {item.origin && (
-                                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '110px', display: 'inline-flex', alignItems: 'center', gap: '2px' }} title={item.origin}>
-                                  <MapPin size={10} style={{ flexShrink: 0 }} /> {item.origin}
+                                <span
+                                  style={{
+                                    fontSize: '0.65rem',
+                                    color: item.origin_lat != null && item.origin_lng != null ? '#34d399' : 'var(--text-muted)',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: '110px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '2px',
+                                  }}
+                                  title={item.origin_lat != null && item.origin_lng != null ? `${item.origin} · Ubicado en el Mapa Minero` : item.origin}
+                                >
+                                  <MapPin
+                                    size={10}
+                                    style={{
+                                      flexShrink: 0,
+                                      color: item.origin_lat != null && item.origin_lng != null ? '#34d399' : undefined,
+                                    }}
+                                  /> {item.origin}
                                 </span>
                               )}
                             </div>

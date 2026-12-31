@@ -1,0 +1,496 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import type { Continent, Mine, MineType } from '@/types/database'
+import { MINE_TYPE_LABELS } from '@/types/database'
+import { CONTINENTS_CONFIG, escapeHtml, formatCoords } from '@/lib/geo/continents'
+import {
+  CAMINO_DEL_33_PATH,
+  SIERRA_MINERA_BOUNDS,
+  SIERRA_MINERA_CENTER,
+  SIERRA_MINERA_LANDMARKS,
+  SIERRA_MINERA_POLYGON,
+  SIERRA_MINERA_SECTORS,
+} from '@/lib/geo/sierra-minera-seed'
+
+export interface LaUnionLayersConfig {
+  perimeter: boolean
+  camino33: boolean
+  landmarks: boolean
+}
+
+export type BaseLayerKey = 'dark' | 'satellite' | 'topo'
+
+export interface MapMarkerItem {
+  id: string
+  label: string
+  lat: number
+  lng: number
+  mineType?: MineType
+  specimenCount: number
+  subtitle?: string
+  precision?: 'exacta' | 'aproximada'
+  locationNote?: string | null
+  mine?: Mine
+  isOrphanSpecimen?: boolean
+}
+
+interface InteractiveLeafletMapProps {
+  mode: 'world' | 'la-union'
+  baseLayer: BaseLayerKey
+  markers: MapMarkerItem[]
+  activeContinent?: Continent | 'all'
+  activeSector?: string
+  selectedId?: string | null
+  focusCoords?: { lat: number; lng: number; zoom?: number } | null
+  pickMode?: boolean
+  pickedCoords?: { lat: number; lng: number } | null
+  laUnionLayers?: LaUnionLayersConfig
+  onSelectMarker?: (marker: MapMarkerItem) => void
+  onPickCoords?: (coords: { lat: number; lng: number }) => void
+  height?: string
+}
+
+function getTileConfig(baseLayer: BaseLayerKey, mode: 'world' | 'la-union') {
+  if (baseLayer === 'satellite') {
+    return {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri &mdash; World Imagery',
+      maxZoom: 19,
+    }
+  }
+  if (baseLayer === 'topo') {
+    if (mode === 'la-union') {
+      return {
+        url: 'https://www.ign.es/wmts/mapa-raster?layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}',
+        attribution: '&copy; Instituto Geográfico Nacional (IGN España)',
+        maxZoom: 18,
+      }
+    }
+    return {
+      url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; OpenTopoMap (CC-BY-SA)',
+      maxZoom: 17,
+    }
+  }
+  return {
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 19,
+  }
+}
+
+function getMineSvg(type: MineType | undefined): string {
+  switch (type) {
+    case 'open_pit':
+      // Terraced pit
+      return '<path d="M3 6h18l-3 12H6L3 6zm4 4h10m-9 4h8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    case 'outcrop':
+      // Mountain ridge / fracture
+      return '<path d="M3 18l6-10 3 5 3-4 6 9H3z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>'
+    case 'slag_heap':
+      // Industrial chimney / heap
+      return '<path d="M4 18h16M7 18l3-10h4l3 10M9 11h6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    case 'quarry':
+      // Stepped block
+      return '<path d="M4 18V8h6v4h5v3h5v3H4z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>'
+    default:
+      // Underground arch / shaft
+      return '<path d="M4 19h16M6 19v-7a6 6 0 0 1 12 0v7M10 19v-4h4v4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+  }
+}
+
+/**
+ * Mapa interactivo Leaflet con soporte para vista mundial y mapa de precisión
+ * de la Sierra Minera de Cartagena–La Unión (Satélite / Topográfico IGN / Oscuro).
+ */
+export default function InteractiveLeafletMap({
+  mode,
+  baseLayer,
+  markers,
+  activeContinent = 'all',
+  activeSector = 'all',
+  selectedId = null,
+  focusCoords = null,
+  pickMode = false,
+  pickedCoords = null,
+  laUnionLayers = { perimeter: true, camino33: true, landmarks: true },
+  onSelectMarker,
+  onPickCoords,
+  height = '100%',
+}: InteractiveLeafletMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const markersLayerRef = useRef<L.LayerGroup | null>(null)
+  const overlayLayerRef = useRef<L.LayerGroup | null>(null)
+  const pickMarkerRef = useRef<L.Marker | null>(null)
+  const onSelectMarkerRef = useRef(onSelectMarker)
+  const onPickCoordsRef = useRef(onPickCoords)
+  const pickModeRef = useRef(pickMode)
+
+  const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number } | null>(null)
+
+  useEffect(() => { onSelectMarkerRef.current = onSelectMarker }, [onSelectMarker])
+  useEffect(() => { onPickCoordsRef.current = onPickCoords }, [onPickCoords])
+  useEffect(() => { pickModeRef.current = pickMode }, [pickMode])
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || mapRef.current) return
+
+    const map = L.map(el, {
+      center: mode === 'la-union' ? SIERRA_MINERA_CENTER : [28, 5],
+      zoom: mode === 'la-union' ? 13 : 2,
+      minZoom: 2,
+      maxZoom: 19,
+      zoomControl: true,
+      worldCopyJump: true,
+    })
+
+    if (mode === 'la-union') {
+      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24] })
+    }
+
+    const tileCfg = getTileConfig(baseLayer, mode)
+    const tileLayer = L.tileLayer(tileCfg.url, {
+      attribution: tileCfg.attribution,
+      maxZoom: tileCfg.maxZoom,
+    }).addTo(map)
+    tileLayerRef.current = tileLayer
+
+    overlayLayerRef.current = L.layerGroup().addTo(map)
+    markersLayerRef.current = L.layerGroup().addTo(map)
+
+    map.on('mousemove', (e: L.LeafletMouseEvent) => {
+      setCursorCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
+    })
+    map.on('mouseout', () => {
+      setCursorCoords(null)
+    })
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      if (pickModeRef.current && onPickCoordsRef.current) {
+        onPickCoordsRef.current({
+          lat: Number(e.latlng.lat.toFixed(6)),
+          lng: Number(e.latlng.lng.toFixed(6)),
+        })
+      }
+    })
+
+    mapRef.current = map
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false })
+    })
+    resizeObserver.observe(el)
+
+    return () => {
+      resizeObserver.disconnect()
+      map.remove()
+      mapRef.current = null
+      tileLayerRef.current = null
+      markersLayerRef.current = null
+      overlayLayerRef.current = null
+      pickMarkerRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Update cursor style in pickMode
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    map.getContainer().style.cursor = pickMode ? 'crosshair' : ''
+  }, [pickMode])
+
+  // Swap tile layer when baseLayer or mode changes
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current)
+    }
+    const cfg = getTileConfig(baseLayer, mode)
+    tileLayerRef.current = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: cfg.maxZoom,
+    }).addTo(map)
+    tileLayerRef.current.bringToBack()
+  }, [baseLayer, mode])
+
+  // Draw Sierra Minera district polygon & adjust viewport on mode change
+  useEffect(() => {
+    const map = mapRef.current
+    const overlay = overlayLayerRef.current
+    if (!map || !overlay) return
+
+    overlay.clearLayers()
+
+    if (mode === 'la-union') {
+      if (laUnionLayers.perimeter) {
+        const polygon = L.polygon(SIERRA_MINERA_POLYGON, {
+          color: '#c5a059',
+          weight: 2,
+          opacity: 0.78,
+          dashArray: '6, 6',
+          fillColor: '#c5a059',
+          fillOpacity: 0.08,
+          interactive: false,
+        })
+        overlay.addLayer(polygon)
+
+        const labelIcon = L.divIcon({
+          className: 'sierra-district-label',
+          html: '<div>DISTRITO MINERO · CARTAGENA – LA UNIÓN</div>',
+          iconSize: [280, 22],
+          iconAnchor: [140, 11],
+        })
+        overlay.addLayer(
+          L.marker([37.6462, -0.858], { icon: labelIcon, interactive: false })
+        )
+      }
+
+      if (laUnionLayers.camino33) {
+        const caminoLine = L.polyline(CAMINO_DEL_33_PATH, {
+          color: '#e6c47a',
+          weight: 2.5,
+          opacity: 0.85,
+          dashArray: '5, 7',
+        })
+        caminoLine.bindTooltip(
+          '<div class="mine-tooltip-inner"><div class="mine-tooltip-title">Camino del 33</div><div class="mine-tooltip-sub">Ruta minera histórica · La Unión – Portmán</div></div>',
+          { sticky: true, className: 'mine-leaflet-tooltip', opacity: 1 }
+        )
+        overlay.addLayer(caminoLine)
+      }
+
+      if (laUnionLayers.landmarks) {
+        for (const lm of SIERRA_MINERA_LANDMARKS) {
+          const safeName = escapeHtml(lm.name)
+          const lmIcon = L.divIcon({
+            className: 'sierra-landmark-label',
+            html: `<span class="sierra-landmark-${lm.kind}">${safeName}</span>`,
+            iconSize: [140, 18],
+            iconAnchor: [70, 9],
+          })
+          overlay.addLayer(L.marker(lm.coords, { icon: lmIcon, interactive: false }))
+        }
+      }
+    } else {
+      // Subtle highlight ring on Sierra Minera in world view
+      const beacon = L.circleMarker(SIERRA_MINERA_CENTER, {
+        radius: 14,
+        color: '#c5a059',
+        weight: 1.5,
+        fillColor: '#c5a059',
+        fillOpacity: 0.14,
+        interactive: false,
+      })
+      overlay.addLayer(beacon)
+    }
+  }, [mode, laUnionLayers.perimeter, laUnionLayers.camino33, laUnionLayers.landmarks])
+
+  // Fit bounds on explicit mode switch
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (mode === 'la-union') {
+      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24], animate: true })
+    } else if (activeContinent === 'all') {
+      map.setView([28, 5], 2, { animate: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode])
+
+  // Fly to continent in world mode
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || mode !== 'world') return
+    if (activeContinent === 'all') {
+      map.setView([28, 5], 2, { animate: true })
+      return
+    }
+    const cfg = CONTINENTS_CONFIG.find(c => c.key === activeContinent)
+    if (cfg) {
+      map.fitBounds(cfg.bounds, { padding: [24, 24], animate: true })
+    }
+  }, [activeContinent, mode])
+
+  // Fly to sector in Sierra Minera mode
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || mode !== 'la-union') return
+    if (!activeSector || activeSector === 'all') {
+      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24], animate: true })
+      return
+    }
+    const sec = SIERRA_MINERA_SECTORS.find(s => s.id === activeSector)
+    if (sec) {
+      map.flyTo(sec.center, sec.zoom, { duration: 0.85 })
+    }
+  }, [activeSector, mode])
+
+  // Focus specific coordinates when requested
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !focusCoords) return
+    map.flyTo([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? (mode === 'la-union' ? 15 : 8), {
+      duration: 0.85,
+    })
+  }, [focusCoords, mode])
+
+  // Render picked marker in pickMode
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (pickMarkerRef.current) {
+      map.removeLayer(pickMarkerRef.current)
+      pickMarkerRef.current = null
+    }
+    if (pickedCoords) {
+      const icon = L.divIcon({
+        className: 'mine-map-pin-wrapper',
+        html: '<div class="mine-pick-pin"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      })
+      pickMarkerRef.current = L.marker([pickedCoords.lat, pickedCoords.lng], { icon }).addTo(map)
+    }
+  }, [pickedCoords])
+
+  // Render markers
+  useEffect(() => {
+    const layer = markersLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+
+    for (const item of markers) {
+      const hasOwned = item.specimenCount > 0
+      const isSelected = selectedId != null && item.id === selectedId
+      const isApprox = item.precision === 'aproximada'
+      const classes = [
+        'mine-map-pin',
+        hasOwned ? 'has-specimens' : '',
+        isSelected ? 'is-selected' : '',
+        isApprox ? 'is-approx' : '',
+        item.isOrphanSpecimen ? 'is-orphan' : '',
+      ].filter(Boolean).join(' ')
+
+      const badge = hasOwned ? `<span class="mine-pin-badge">${item.specimenCount}</span>` : ''
+      const icon = L.divIcon({
+        className: 'mine-map-pin-wrapper',
+        html: `<div class="${classes}"><svg viewBox="0 0 24 24" width="15" height="15">${getMineSvg(item.mineType)}</svg>${badge}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      })
+
+      const marker = L.marker([item.lat, item.lng], { icon, zIndexOffset: isSelected ? 600 : hasOwned ? 250 : 0 })
+
+      const safeTitle = escapeHtml(item.label)
+      const safeSub = escapeHtml(item.subtitle || (item.mineType ? MINE_TYPE_LABELS[item.mineType] : ''))
+      const safeLocation = item.locationNote ? escapeHtml(item.locationNote) : ''
+      const safeCoords = escapeHtml(formatCoords(item.lat, item.lng, 4))
+      const precisionTag = isApprox ? '<span class="mine-tooltip-approx"> · Aproximada</span>' : ''
+      const countLine = hasOwned
+        ? `<div class="mine-tooltip-count">${item.specimenCount} ejemplar${item.specimenCount !== 1 ? 'es' : ''} tuyo${item.specimenCount !== 1 ? 's' : ''}</div>`
+        : ''
+
+      marker.bindTooltip(
+        `<div class="mine-tooltip-inner">
+          <div class="mine-tooltip-title">${safeTitle}</div>
+          ${safeSub ? `<div class="mine-tooltip-sub">${safeSub}</div>` : ''}
+          ${safeLocation ? `<div class="mine-tooltip-loc">${safeLocation}</div>` : ''}
+          <div class="mine-tooltip-coords">${safeCoords}${precisionTag}</div>
+          ${countLine}
+        </div>`,
+        {
+          direction: 'top',
+          offset: [0, -14],
+          className: 'mine-leaflet-tooltip',
+          opacity: 1,
+        }
+      )
+
+      marker.on('click', () => {
+        if (!pickModeRef.current && onSelectMarkerRef.current) {
+          onSelectMarkerRef.current(item)
+        }
+      })
+
+      layer.addLayer(marker)
+    }
+  }, [markers, selectedId])
+
+  return (
+    <div style={{ position: 'relative', width: '100%', height, background: '#0b0e16' }}>
+      <div ref={containerRef} style={{ width: '100%', height: '100%', zIndex: 1 }} />
+
+      {/* Pick mode banner */}
+      {pickMode && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '0.85rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 450,
+            background: 'rgba(14, 14, 18, 0.94)',
+            border: '1px solid var(--accent-gold)',
+            color: 'var(--accent-gold)',
+            padding: '0.4rem 0.9rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            boxShadow: 'var(--shadow-md)',
+            pointerEvents: 'none',
+          }}
+        >
+          Haz clic en el mapa para fijar las coordenadas
+        </div>
+      )}
+
+      {/* Compact legend in La Unión mode */}
+      {mode === 'la-union' && (
+        <div className="map-legend-overlay">
+          <span className="map-legend-item">
+            <span className="map-legend-dot owned" />
+            Con tus minerales
+          </span>
+          <span className="map-legend-item">
+            <span className="map-legend-dot exact" />
+            Coord. exacta
+          </span>
+          <span className="map-legend-item">
+            <span className="map-legend-dot approx" />
+            Coord. aproximada
+          </span>
+        </div>
+      )}
+
+      {/* Live cursor coordinates HUD */}
+      {cursorCoords && (
+        <div
+          style={{
+            position: 'absolute',
+            right: '0.75rem',
+            bottom: '1.75rem',
+            zIndex: 450,
+            background: 'rgba(10, 10, 14, 0.85)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-xs)',
+            padding: '0.25rem 0.55rem',
+            fontSize: '0.68rem',
+            fontFamily: 'JetBrains Mono, monospace',
+            color: 'var(--text-secondary)',
+            pointerEvents: 'none',
+          }}
+        >
+          {cursorCoords.lat.toFixed(5)}, {cursorCoords.lng.toFixed(5)}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -55,9 +55,7 @@ export default async function SpecimenDetailPage({ params }: Props) {
     supabase
       .from('user_collection')
       .select(`
-        id, user_id, mineral_id, status, acquired_at, origin,
-        notes, quality, dimensions, weight_g, price_eur,
-        drive_folder_id, primary_photo_url, specimen_label, created_at, updated_at,
+        *,
         mineral:mineral_id (
           id, name, name_es, chemical_formula,
           hardness_min, hardness_max, crystal_system,

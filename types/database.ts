@@ -4,35 +4,70 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       minerals: {
         Row: Mineral
         Insert: Omit<Mineral, 'id' | 'created_at' | 'updated_at'>
         Update: Partial<Omit<Mineral, 'id' | 'created_at'>>
+        Relationships: []
       }
       user_collection: {
         Row: CollectionItem
         Insert: Omit<CollectionItem, 'id' | 'created_at' | 'updated_at'>
         Update: Partial<Omit<CollectionItem, 'id' | 'created_at' | 'user_id'>>
+        Relationships: [
+          {
+            foreignKeyName: 'user_collection_mineral_id_fkey'
+            columns: ['mineral_id']
+            isOneToOne: false
+            referencedRelation: 'minerals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'user_collection_mine_id_fkey'
+            columns: ['mine_id']
+            isOneToOne: false
+            referencedRelation: 'mines'
+            referencedColumns: ['id']
+          },
+        ]
       }
       specimen_photos: {
         Row: SpecimenPhoto
         Insert: Omit<SpecimenPhoto, 'id' | 'created_at'>
         Update: Partial<Omit<SpecimenPhoto, 'id' | 'created_at' | 'user_id'>>
+        Relationships: [
+          {
+            foreignKeyName: 'specimen_photos_collection_id_fkey'
+            columns: ['collection_id']
+            isOneToOne: false
+            referencedRelation: 'user_collection'
+            referencedColumns: ['id']
+          },
+        ]
       }
       user_profiles: {
         Row: UserProfile
         Insert: Omit<UserProfile, 'created_at' | 'updated_at'>
         Update: Partial<Omit<UserProfile, 'id' | 'created_at'>>
+        Relationships: []
       }
       user_google_tokens: {
         Row: UserGoogleToken
         Insert: Omit<UserGoogleToken, 'created_at' | 'updated_at'>
         Update: Partial<Omit<UserGoogleToken, 'user_id' | 'created_at'>>
+        Relationships: []
+      }
+      mines: {
+        Row: Mine
+        Insert: Omit<Mine, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<Mine, 'id' | 'created_at'>>
+        Relationships: []
       }
     }
+    Views: Record<string, never>
     Functions: {
       search_minerals: {
         Args: {
@@ -47,6 +82,8 @@ export interface Database {
         Returns: MineralSearchResult[]
       }
     }
+    Enums: Record<string, never>
+    CompositeTypes: Record<string, never>
   }
 }
 
@@ -54,7 +91,7 @@ export interface Database {
 // Entidades
 // ============================================================
 
-export interface Mineral {
+export type Mineral = {
   id: string
   mindat_id: number | null
   name: string
@@ -95,13 +132,18 @@ export interface MineralSearchResult extends Omit<Mineral, 'luster' | 'transpare
   total_count: number
 }
 
-export interface CollectionItem {
+export type CollectionItem = {
   id: string
   user_id: string
   mineral_id: string
   status: CollectionStatus
   acquired_at: string | null
   origin: string | null
+  mine_id?: string | null
+  origin_lat?: number | null
+  origin_lng?: number | null
+  origin_country?: string | null
+  origin_continent?: Continent | null
   notes: string | null
   quality: number | null
   dimensions: string | null
@@ -114,11 +156,92 @@ export interface CollectionItem {
   updated_at: string
 }
 
+export type Continent =
+  | 'Europe'
+  | 'Africa'
+  | 'Asia'
+  | 'North America'
+  | 'South America'
+  | 'Oceania'
+  | 'Antarctica'
+
+export type MineType =
+  | 'underground'
+  | 'open_pit'
+  | 'outcrop'
+  | 'slag_heap'
+  | 'quarry'
+  | 'other'
+
+export type MineStatus =
+  | 'historical'
+  | 'abandoned'
+  | 'museum'
+  | 'active'
+  | 'restricted'
+
+export type Mine = {
+  id: string
+  slug: string | null
+  user_id: string | null
+  name: string
+  alt_names: string[] | null
+  district: string | null
+  sector: string | null
+  municipality: string | null
+  region: string | null
+  country: string
+  country_code: string | null
+  continent: Continent
+  latitude: number
+  longitude: number
+  altitude_m: number | null
+  mine_type: MineType
+  status: MineStatus
+  active_period: string | null
+  geology: string | null
+  description: string | null
+  main_minerals: string[] | null
+  access_notes: string | null
+  external_url: string | null
+  metadata: Json | null
+  is_featured_zone: boolean
+  created_at: string
+  updated_at: string
+}
+
+export const CONTINENT_LABELS: Record<Continent, string> = {
+  Europe: 'Europa',
+  Africa: 'África',
+  Asia: 'Asia',
+  'North America': 'América del Norte',
+  'South America': 'América del Sur',
+  Oceania: 'Oceanía',
+  Antarctica: 'Antártida',
+}
+
+export const MINE_TYPE_LABELS: Record<MineType, string> = {
+  underground: 'Pozo / Galería subterránea',
+  open_pit: 'Corta a cielo abierto',
+  outcrop: 'Afloramiento / Filón',
+  slag_heap: 'Escombrera / Lavadero',
+  quarry: 'Cantera',
+  other: 'Otro yacimiento',
+}
+
+export const MINE_STATUS_LABELS: Record<MineStatus, string> = {
+  historical: 'Histórica',
+  abandoned: 'Abandonada',
+  museum: 'Museo / Visitable',
+  active: 'Activa',
+  restricted: 'Acceso restringido',
+}
+
 export interface CollectionItemWithMineral extends CollectionItem {
   mineral: Mineral
 }
 
-export interface SpecimenPhoto {
+export type SpecimenPhoto = {
   id: string
   collection_id: string
   user_id: string
@@ -131,7 +254,7 @@ export interface SpecimenPhoto {
   created_at: string
 }
 
-export interface UserProfile {
+export type UserProfile = {
   id: string
   display_name: string | null
   bio: string | null
@@ -141,7 +264,7 @@ export interface UserProfile {
   updated_at: string
 }
 
-export interface UserGoogleToken {
+export type UserGoogleToken = {
   user_id: string
   refresh_token: string
   created_at: string

@@ -91,14 +91,20 @@ export default function CatalogClient({
     }
   }, [initialMinerals, fetchVarieties])
 
-  // Mostrar feedback del flujo OAuth de Google Drive
+  // Mostrar feedback del flujo OAuth de Google Drive y soporte para ?q= desde el Mapa Minero
   useEffect(() => {
     const success = searchParams.get('success')
     const error   = searchParams.get('error')
+    const q       = searchParams.get('q')
     if (success === 'google_connected') showToast('Google Drive conectado correctamente', 'success')
     if (error === 'google_denied')      showToast('Google Drive: acceso denegado', 'error')
     if (error === 'google_csrf')        showToast('Error de seguridad en la conexión con Google', 'error')
     if (error?.startsWith('google_'))   showToast('Error al conectar Google Drive', 'error')
+    if (q && q.trim().length > 0) {
+      const trimmed = q.trim()
+      setSearch(trimmed)
+      void executeSearch({ query: trimmed })
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import AppSidebar from './AppSidebar'
-import { BookOpen, Gem, Settings, Menu } from 'lucide-react'
+import { BookOpen, Gem, Globe2, Settings, Menu } from 'lucide-react'
 
 interface LayoutWrapperProps {
   children: React.ReactNode
@@ -206,6 +206,15 @@ export default function LayoutWrapper({ children, userId, displayName, driveConn
             >
               <Gem size={14} />
               <span>Colección</span>
+            </Link>
+
+            <Link 
+              href="/map" 
+              onClick={() => { resetHideTimer(); setIsSidebarOpen(false) }}
+              className={`mobile-top-nav-item ${pathname.startsWith('/map') ? 'active' : ''}`}
+            >
+              <Globe2 size={14} />
+              <span>Mapa</span>
             </Link>
 
             <Link 

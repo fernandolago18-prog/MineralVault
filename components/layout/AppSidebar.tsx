@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { BookOpen, Gem, Settings, X, LogOut } from 'lucide-react'
+import { BookOpen, Gem, Globe2, Settings, X, LogOut } from 'lucide-react'
 
 interface AppSidebarProps {
   userId: string
@@ -17,6 +17,7 @@ interface AppSidebarProps {
 const navItems = [
   { href: '/catalog',    label: 'Minerales', description: 'Enciclopedia completa', icon: <BookOpen size={18} /> },
   { href: '/collection', label: 'Mi Colección', description: 'Mis ejemplares', icon: <Gem size={18} /> },
+  { href: '/map',        label: 'Mapa Minero', description: 'Globo y La Unión', icon: <Globe2 size={18} /> },
   { href: '/settings',   label: 'Ajustes', description: 'Perfil y conexión', icon: <Settings size={18} /> },
 ]
 

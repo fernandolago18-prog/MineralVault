@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import type { CollectionItem } from '@/types/database'
+import type { Continent } from '@/types/database'
 import { Star, X } from 'lucide-react'
 import { processAndOrientImage } from '@/lib/images'
+import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
 
 interface AddSpecimenModalProps {
   isOpen: boolean
@@ -12,6 +13,11 @@ interface AddSpecimenModalProps {
     specimen_label: string | null
     acquired_at: string | null
     origin: string | null
+    mine_id: string | null
+    origin_lat: number | null
+    origin_lng: number | null
+    origin_country: string | null
+    origin_continent: Continent | null
     notes: string | null
     quality: number | null
     dimensions: string | null
@@ -25,7 +31,14 @@ interface AddSpecimenModalProps {
 export default function AddSpecimenModal({ isOpen, onClose, onSave, mineralName }: AddSpecimenModalProps) {
   const [specimenLabel, setSpecimenLabel] = useState('')
   const [acquiredAt, setAcquiredAt] = useState('')
-  const [origin, setOrigin] = useState('')
+  const [locationValue, setLocationValue] = useState<OriginLocationValue>({
+    origin: '',
+    mine_id: null,
+    origin_lat: null,
+    origin_lng: null,
+    origin_country: null,
+    origin_continent: null,
+  })
   const [notes, setNotes] = useState('')
   const [quality, setQuality] = useState(0)
   const [dimensions, setDimensions] = useState('')
@@ -54,7 +67,12 @@ export default function AddSpecimenModal({ isOpen, onClose, onSave, mineralName 
       await onSave({
         specimen_label: specimenLabel.trim() || null,
         acquired_at: acquiredAt || null,
-        origin: origin.trim() || null,
+        origin: locationValue.origin.trim() || null,
+        mine_id: locationValue.mine_id,
+        origin_lat: locationValue.origin_lat,
+        origin_lng: locationValue.origin_lng,
+        origin_country: locationValue.origin_country,
+        origin_continent: locationValue.origin_continent,
         notes: notes.trim() || null,
         quality: quality || null,
         dimensions: dimensions.trim() || null,
@@ -161,28 +179,23 @@ export default function AddSpecimenModal({ isOpen, onClose, onSave, mineralName 
             </div>
           </div>
 
-          {/* Origin & Date */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.75rem' }}>
-            <div className="form-group">
-              <label htmlFor="origin">Procedencia</label>
-              <input
-                id="origin"
-                className="input"
-                placeholder="Yacimiento, Mina..."
-                value={origin}
-                onChange={e => setOrigin(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="acquired_at">Fecha Adquisición</label>
-              <input
-                id="acquired_at"
-                className="input"
-                type="date"
-                value={acquiredAt}
-                onChange={e => setAcquiredAt(e.target.value)}
-              />
-            </div>
+          {/* Origin with geolocation picker */}
+          <OriginLocationPicker
+            value={locationValue}
+            onChange={setLocationValue}
+            idPrefix="add-specimen"
+          />
+
+          {/* Date */}
+          <div className="form-group">
+            <label htmlFor="acquired_at">Fecha Adquisición</label>
+            <input
+              id="acquired_at"
+              className="input"
+              type="date"
+              value={acquiredAt}
+              onChange={e => setAcquiredAt(e.target.value)}
+            />
           </div>
 
           {/* Price & Weight */}

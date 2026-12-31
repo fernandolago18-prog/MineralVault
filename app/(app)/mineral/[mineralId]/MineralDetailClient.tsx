@@ -102,11 +102,29 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
         status: 'owned',
         ...fields,
       }
-      const { data, error } = await (supabase
+      let { data, error } = await (supabase
         .from('user_collection') as any)
         .insert(payload)
         .select()
         .single()
+
+      // Fallback si la migración 029 aún no se ha aplicado en Supabase
+      if (error && (error.code === 'PGRST204' || error.code === '42703' || /mine_id|origin_lat|origin_lng|origin_country|origin_continent/i.test(String(error.message)))) {
+        const { mine_id, origin_lat, origin_lng, origin_country, origin_continent, ...legacyFields } = fields
+        void mine_id; void origin_lat; void origin_lng; void origin_country; void origin_continent
+        const retry = await (supabase
+          .from('user_collection') as any)
+          .insert({
+            user_id: userId,
+            mineral_id: mineral.id,
+            status: 'owned',
+            ...legacyFields,
+          })
+          .select()
+          .single()
+        data = retry.data
+        error = retry.error
+      }
       if (error) throw error
 
       // Subir fotos a Drive si se adjuntaron

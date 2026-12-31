@@ -1196,3 +1196,535 @@ label {
   text-transform: uppercase;
 }
 
+/* ============================================================
+   ATLAS MINERO (/map) & LEAFLET DARK MUSEUM THEME
+   ============================================================ */
+
+.map-atlas-page {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 100dvh;
+}
+
+.map-atlas-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.map-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.map-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.map-view-btn:hover {
+  color: var(--text-primary);
+  background: var(--border-subtle);
+}
+
+.map-view-btn.active {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--accent-gold);
+}
+
+.map-view-btn.featured:not(.active) {
+  color: var(--accent-gold);
+}
+
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.map-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.map-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.map-chip.active {
+  background: rgba(197, 160, 89, 0.14);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.map-chip.featured {
+  background: rgba(197, 160, 89, 0.08);
+  border-color: var(--border-accent);
+  color: var(--accent-gold);
+}
+
+.map-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.map-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1rem;
+  align-items: stretch;
+  flex: 1;
+  min-height: 580px;
+}
+
+.map-viewport-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  background: var(--bg-void);
+  min-height: 560px;
+  height: calc(100dvh - 235px);
+  max-height: 780px;
+  position: relative;
+}
+
+.map-inspector {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  overflow-y: auto;
+  height: calc(100dvh - 235px);
+  min-height: 560px;
+  max-height: 780px;
+}
+
+.map-kpi {
+  background: var(--bg-void);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  padding: 0.55rem 0.7rem;
+}
+
+.map-kpi-val {
+  font-family: 'Fraunces', serif;
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--accent-gold);
+  line-height: 1.1;
+}
+
+.map-kpi-label {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.15rem;
+}
+
+.map-mine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow-y: auto;
+}
+
+.map-mine-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--bg-void);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition-fast);
+}
+
+.map-mine-row:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-elevated);
+}
+
+/* Leaflet dark overrides */
+.leaflet-container {
+  background: #080b13;
+  font-family: 'Inter', sans-serif;
+}
+
+.leaflet-control-zoom a {
+  background: rgba(14, 14, 18, 0.92) !important;
+  color: var(--accent-gold) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--bg-elevated) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(8, 8, 10, 0.72) !important;
+  color: var(--text-muted) !important;
+  font-size: 9px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--text-secondary) !important;
+}
+
+.mine-map-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.mine-map-pin {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 14, 18, 0.92);
+  border: 2px solid var(--accent-gold);
+  color: var(--accent-gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mine-map-pin:hover {
+  transform: scale(1.16);
+}
+
+.mine-map-pin.has-specimens {
+  border-color: #34d399;
+  color: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18), 0 4px 14px rgba(0, 0, 0, 0.75);
+}
+
+.mine-map-pin.is-selected {
+  transform: scale(1.22);
+  background: var(--accent-gold);
+  color: #08080a;
+  border-color: #f6e2b3;
+  box-shadow: 0 0 0 6px rgba(197, 160, 89, 0.28), 0 6px 18px rgba(0, 0, 0, 0.85);
+}
+
+.mine-map-pin.is-approx {
+  border-style: dashed;
+  opacity: 0.88;
+}
+
+.map-legend-overlay {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 450;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  background: rgba(10, 10, 14, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+}
+
+.map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.64rem;
+  color: var(--text-secondary);
+}
+
+.map-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.map-legend-dot.owned {
+  background: rgba(52, 211, 153, 0.25);
+  border: 2px solid #34d399;
+}
+
+.map-legend-dot.exact {
+  background: rgba(197, 160, 89, 0.25);
+  border: 2px solid #c5a059;
+}
+
+.map-legend-dot.approx {
+  background: transparent;
+  border: 2px dashed #c5a059;
+}
+
+.mine-tooltip-loc {
+  font-size: 9.5px;
+  color: #cbd5e1;
+  font-style: italic;
+  margin-top: 2px;
+  max-width: 240px;
+  white-space: normal;
+}
+
+.mine-tooltip-approx {
+  color: #f3c978;
+  font-weight: 600;
+}
+
+.mine-pin-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 9999px;
+  background: #2d8a67;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #08080a;
+}
+
+.mine-pick-pin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(197, 160, 89, 0.35), 0 4px 10px rgba(0, 0, 0, 0.75);
+}
+
+.sierra-district-label div {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #f3dfb1;
+  background: rgba(8, 8, 10, 0.78);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  border-radius: 2px;
+  padding: 2px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mine-leaflet-tooltip {
+  background: rgba(12, 12, 17, 0.96) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 4px !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75) !important;
+  padding: 6px 9px !important;
+}
+
+.mine-leaflet-tooltip::before {
+  border-top-color: rgba(12, 12, 17, 0.96) !important;
+}
+
+.mine-tooltip-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2f2f7;
+}
+
+.mine-tooltip-sub {
+  font-size: 10px;
+  color: #a0a0b0;
+  margin-top: 1px;
+}
+
+.mine-tooltip-coords {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: #c5a059;
+  margin-top: 3px;
+}
+
+.mine-tooltip-count {
+  font-size: 10px;
+  font-weight: 600;
+  color: #34d399;
+  margin-top: 3px;
+}
+
+@media (max-width: 1024px) {
+  .map-workspace {
+    grid-template-columns: 1fr;
+  }
+  .map-viewport-card {
+    height: 58dvh;
+    min-height: 380px;
+  }
+  .map-inspector {
+    height: auto;
+    min-height: 320px;
+    max-height: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .map-atlas-page {
+    padding: 1rem 0.75rem 2rem;
+  }
+  .map-viewport-card {
+    height: 52dvh;
+    min-height: 340px;
+  }
+}
+
+/* Globe continent labels & HUD controls */
+.globe-continent-label {
+  background: rgba(10, 10, 15, 0.72);
+  border: 1px solid rgba(197, 160, 89, 0.28);
+  color: rgba(242, 242, 247, 0.88);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  will-change: transform, opacity;
+}
+
+.globe-continent-label:hover,
+.globe-continent-label.active {
+  background: rgba(197, 160, 89, 0.24);
+  border-color: var(--accent-gold);
+  color: #f6e2b3;
+}
+
+.globe-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.6rem;
+  border-radius: var(--radius-xs);
+  background: rgba(12, 12, 17, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.globe-hud-btn:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+/* Sierra Minera landmark labels */
+.sierra-landmark-label {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+  text-align: center;
+}
+
+.sierra-landmark-town {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(242, 242, 247, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sierra-landmark-geo {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(230, 196, 122, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+/* Mineral filter chips in La Unión panel */
+.map-mineral-chip {
+  background: var(--bg-void);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  border-radius: var(--radius-xs);
+  padding: 0.16rem 0.45rem;
+  font-size: 0.64rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.map-mineral-chip:hover {
+  border-color: var(--border-accent);
+  color: var(--text-primary);
+}
+
+.map-mineral-chip.active {
+  background: rgba(197, 160, 89, 0.18);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+

@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { CollectionItem, Mineral, SpecimenPhoto } from '@/types/database'
 import { CRYSTAL_SYSTEM_LABELS, MINERAL_CLASS_LABELS, getDriveImageUrl } from '@/types/database'
-import { Star, Check, Trash2, CameraOff, X, RotateCw } from 'lucide-react'
+import { Star, Check, Trash2, CameraOff, X, RotateCw, MapPin } from 'lucide-react'
 import { processAndOrientImage } from '@/lib/images'
+import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
 
 interface Props {
   item: CollectionItem & { mineral: Mineral }
@@ -39,7 +40,14 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
   // Form state — editable fields
   const [specimenLabel, setSpecimenLabel] = useState(item.specimen_label ?? '')
   const [quality,     setQuality]     = useState<number>(item.quality ?? 0)
-  const [origin,      setOrigin]      = useState(item.origin ?? '')
+  const [locationValue, setLocationValue] = useState<OriginLocationValue>({
+    origin: item.origin ?? '',
+    mine_id: item.mine_id ?? null,
+    origin_lat: item.origin_lat != null ? Number(item.origin_lat) : null,
+    origin_lng: item.origin_lng != null ? Number(item.origin_lng) : null,
+    origin_country: item.origin_country ?? null,
+    origin_continent: item.origin_continent ?? null,
+  })
   const [acquiredAt,  setAcquiredAt]  = useState(item.acquired_at ?? '')
   const [priceEur,    setPriceEur]    = useState<string>(item.price_eur?.toString() ?? '')
   const [weightG,     setWeightG]     = useState<string>(item.weight_g?.toString() ?? '')
@@ -56,21 +64,39 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
   const handleSave = async () => {
     setSaving(true)
     try {
-      const { error } = await (supabase
+      const basePayload = {
+        specimen_label: specimenLabel.trim() || null,
+        quality:     quality || null,
+        origin:      locationValue.origin.trim() || null,
+        acquired_at: acquiredAt || null,
+        price_eur:   priceEur ? parseFloat(priceEur) : null,
+        weight_g:    weightG  ? parseFloat(weightG)  : null,
+        dimensions:  dimensions.trim() || null,
+        notes:       notes.trim() || null,
+        updated_at:  new Date().toISOString(),
+      }
+      let { error } = await (supabase
         .from('user_collection') as any)
         .update({
-          specimen_label: specimenLabel.trim() || null,
-          quality:     quality || null,
-          origin:      origin.trim() || null,
-          acquired_at: acquiredAt || null,
-          price_eur:   priceEur ? parseFloat(priceEur) : null,
-          weight_g:    weightG  ? parseFloat(weightG)  : null,
-          dimensions:  dimensions.trim() || null,
-          notes:       notes.trim() || null,
-          updated_at:  new Date().toISOString(),
+          ...basePayload,
+          mine_id: locationValue.mine_id,
+          origin_lat: locationValue.origin_lat,
+          origin_lng: locationValue.origin_lng,
+          origin_country: locationValue.origin_country,
+          origin_continent: locationValue.origin_continent,
         })
         .eq('id', item.id)
         .eq('user_id', userId)
+
+      // Fallback si la migración 029 aún no se ha aplicado en Supabase
+      if (error && (error.code === 'PGRST204' || error.code === '42703' || /mine_id|origin_lat|origin_lng|origin_country|origin_continent/i.test(String(error.message)))) {
+        const retry = await (supabase
+          .from('user_collection') as any)
+          .update(basePayload)
+          .eq('id', item.id)
+          .eq('user_id', userId)
+        error = retry.error
+      }
 
       if (error) throw error
       showToast('Datos guardados', 'success')
@@ -548,11 +574,27 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
               <input className="input" placeholder="Ej: Drusa de Cuarzo rosa, Ejemplar #2" value={specimenLabel}
                 onChange={e => setSpecimenLabel(e.target.value)} />
             </div>
-            <div className="form-group">
-              <label>Procedencia / Yacimiento</label>
-              <input className="input" placeholder="Ej: Almería, España" value={origin}
-                onChange={e => setOrigin(e.target.value)} />
-            </div>
+            <OriginLocationPicker
+              value={locationValue}
+              onChange={setLocationValue}
+              idPrefix="specimen-detail"
+            />
+            {locationValue.origin_lat != null && locationValue.origin_lng != null && (
+              <Link
+                href={`/map?view=${
+                  locationValue.origin_lat >= 37.55 &&
+                  locationValue.origin_lat <= 37.66 &&
+                  locationValue.origin_lng >= -0.95 &&
+                  locationValue.origin_lng <= -0.76
+                    ? 'la-union'
+                    : 'world'
+                }&lat=${locationValue.origin_lat}&lng=${locationValue.origin_lng}${locationValue.mine_id ? `&mine=${locationValue.mine_id}` : ''}`}
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%', fontSize: '0.72rem' }}
+              >
+                <MapPin size={13} /> Ver en el Mapa Minero
+              </Link>
+            )}
             <div className="form-group">
               <label>Fecha de adquisición</label>
               <input className="input" type="date" value={acquiredAt}
