@@ -193,6 +193,8 @@ export default function WorldGlobe3D({
   const pinDisposablesRef = useRef<Array<{ dispose: () => void }>>([])
   const sharedPinGeosRef = useRef<{
     pinGeo: THREE.SphereGeometry
+    hitGeo: THREE.SphereGeometry
+    hitMat: THREE.MeshBasicMaterial
     stemGeo: THREE.CylinderGeometry
     beaconHitGeo: THREE.SphereGeometry
     beaconHitMat: THREE.MeshBasicMaterial
@@ -385,11 +387,15 @@ export default function WorldGlobe3D({
     const beaconHitGeo = new THREE.SphereGeometry(0.032, 16, 16)
     const beaconHitMat = new THREE.MeshBasicMaterial({ color: 0xe6c47a })
     const pinGeo = new THREE.SphereGeometry(0.014, 14, 14)
+    const hitGeo = new THREE.SphereGeometry(0.038, 10, 10)
+    const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     const stemGeo = new THREE.CylinderGeometry(0.0025, 0.001, 0.055, 8)
-    disposables.push(ringGeo, ringMat, beaconHitGeo, beaconHitMat, pinGeo, stemGeo)
+    disposables.push(ringGeo, ringMat, beaconHitGeo, beaconHitMat, pinGeo, hitGeo, hitMat, stemGeo)
 
     sharedPinGeosRef.current = {
       pinGeo,
+      hitGeo,
+      hitMat,
       stemGeo,
       beaconHitGeo,
       beaconHitMat,
@@ -441,6 +447,7 @@ export default function WorldGlobe3D({
     }
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
       const { hits, rect } = getIntersections(e.clientX, e.clientY)
       if (hits.length > 0) {
         const obj = hits[0].object
@@ -479,7 +486,8 @@ export default function WorldGlobe3D({
     const handlePointerUp = (e: PointerEvent) => {
       const dx = Math.abs(e.clientX - pointerDownPos.x)
       const dy = Math.abs(e.clientY - pointerDownPos.y)
-      if (dx > 5 || dy > 5) return
+      const tolerance = e.pointerType === 'touch' ? 14 : 6
+      if (dx > tolerance || dy > tolerance) return
       const { hits } = getIntersections(e.clientX, e.clientY)
       if (hits.length === 0) return
       const obj = hits[0].object
@@ -652,8 +660,14 @@ export default function WorldGlobe3D({
       head.position.copy(tipVec)
       head.userData = { pin }
       pinsGroup.add(head)
-      clickable.push(head)
       localDisposables.push(headMat)
+
+      // Esfera hitbox invisible más amplia para pulsación precisa con el dedo en smartphone
+      const hitMesh = new THREE.Mesh(shared.hitGeo, shared.hitMat)
+      hitMesh.position.copy(tipVec)
+      hitMesh.userData = { pin }
+      pinsGroup.add(hitMesh)
+      clickable.push(hitMesh)
     }
 
     pinDisposablesRef.current = localDisposables
@@ -673,8 +687,8 @@ export default function WorldGlobe3D({
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', height, background: 'radial-gradient(circle at 50% 45%, #111522 0%, #07080c 72%)', overflow: 'hidden' }}>
-      <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
+    <div style={{ position: 'relative', width: '100%', height, background: 'radial-gradient(circle at 50% 45%, #111522 0%, #07080c 72%)', overflow: 'hidden', touchAction: 'none' }}>
+      <div ref={mountRef} style={{ width: '100%', height: '100%', touchAction: 'none' }} />
 
       {/* Projected continent labels (60fps DOM-updated) */}
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 4 }}>
@@ -749,6 +763,7 @@ export default function WorldGlobe3D({
 
       {/* Legend */}
       <div
+        className="globe-legend-bar"
         style={{
           position: 'absolute',
           left: '1rem',
@@ -782,6 +797,7 @@ export default function WorldGlobe3D({
 
       {/* Interaction hint */}
       <div
+        className="globe-hint-bar"
         style={{
           position: 'absolute',
           right: '1rem',

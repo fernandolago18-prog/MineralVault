@@ -297,10 +297,11 @@ export default function InteractiveLeafletMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
+    const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
     if (mode === 'la-union') {
-      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24], animate: true })
+      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
     } else if (activeContinent === 'all') {
-      map.setView([28, 5], 2, { animate: true })
+      map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
@@ -310,12 +311,13 @@ export default function InteractiveLeafletMap({
     const map = mapRef.current
     if (!map || mode !== 'world') return
     if (activeContinent === 'all') {
-      map.setView([28, 5], 2, { animate: true })
+      map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
       return
     }
     const cfg = CONTINENTS_CONFIG.find(c => c.key === activeContinent)
     if (cfg) {
-      map.fitBounds(cfg.bounds, { padding: [24, 24], animate: true })
+      const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
+      map.fitBounds(cfg.bounds, { padding: [pad, pad], animate: true })
     }
   }, [activeContinent, mode])
 
@@ -324,7 +326,8 @@ export default function InteractiveLeafletMap({
     const map = mapRef.current
     if (!map || mode !== 'la-union') return
     if (!activeSector || activeSector === 'all') {
-      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24], animate: true })
+      const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
+      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
       return
     }
     const sec = SIERRA_MINERA_SECTORS.find(s => s.id === activeSector)
@@ -367,6 +370,9 @@ export default function InteractiveLeafletMap({
     if (!layer) return
     layer.clearLayers()
 
+    const isTouchDevice =
+      typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
+
     for (const item of markers) {
       const hasOwned = item.specimenCount > 0
       const isSelected = selectedId != null && item.id === selectedId
@@ -383,38 +389,41 @@ export default function InteractiveLeafletMap({
       const icon = L.divIcon({
         className: 'mine-map-pin-wrapper',
         html: `<div class="${classes}"><svg viewBox="0 0 24 24" width="15" height="15">${getMineSvg(item.mineType)}</svg>${badge}</div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
       })
 
       const marker = L.marker([item.lat, item.lng], { icon, zIndexOffset: isSelected ? 600 : hasOwned ? 250 : 0 })
 
-      const safeTitle = escapeHtml(item.label)
-      const safeSub = escapeHtml(item.subtitle || (item.mineType ? MINE_TYPE_LABELS[item.mineType] : ''))
-      const safeLocation = item.locationNote ? escapeHtml(item.locationNote) : ''
-      const safeCoords = escapeHtml(formatCoords(item.lat, item.lng, 4))
-      const precisionTag = isApprox ? '<span class="mine-tooltip-approx"> · Aproximada</span>' : ''
-      const countLine = hasOwned
-        ? `<div class="mine-tooltip-count">${item.specimenCount} ejemplar${item.specimenCount !== 1 ? 'es' : ''} tuyo${item.specimenCount !== 1 ? 's' : ''}</div>`
-        : ''
+      if (!isTouchDevice) {
+        const safeTitle = escapeHtml(item.label)
+        const safeSub = escapeHtml(item.subtitle || (item.mineType ? MINE_TYPE_LABELS[item.mineType] : ''))
+        const safeLocation = item.locationNote ? escapeHtml(item.locationNote) : ''
+        const safeCoords = escapeHtml(formatCoords(item.lat, item.lng, 4))
+        const precisionTag = isApprox ? '<span class="mine-tooltip-approx"> · Aproximada</span>' : ''
+        const countLine = hasOwned
+          ? `<div class="mine-tooltip-count">${item.specimenCount} ejemplar${item.specimenCount !== 1 ? 'es' : ''} tuyo${item.specimenCount !== 1 ? 's' : ''}</div>`
+          : ''
 
-      marker.bindTooltip(
-        `<div class="mine-tooltip-inner">
-          <div class="mine-tooltip-title">${safeTitle}</div>
-          ${safeSub ? `<div class="mine-tooltip-sub">${safeSub}</div>` : ''}
-          ${safeLocation ? `<div class="mine-tooltip-loc">${safeLocation}</div>` : ''}
-          <div class="mine-tooltip-coords">${safeCoords}${precisionTag}</div>
-          ${countLine}
-        </div>`,
-        {
-          direction: 'top',
-          offset: [0, -14],
-          className: 'mine-leaflet-tooltip',
-          opacity: 1,
-        }
-      )
+        marker.bindTooltip(
+          `<div class="mine-tooltip-inner">
+            <div class="mine-tooltip-title">${safeTitle}</div>
+            ${safeSub ? `<div class="mine-tooltip-sub">${safeSub}</div>` : ''}
+            ${safeLocation ? `<div class="mine-tooltip-loc">${safeLocation}</div>` : ''}
+            <div class="mine-tooltip-coords">${safeCoords}${precisionTag}</div>
+            ${countLine}
+          </div>`,
+          {
+            direction: 'top',
+            offset: [0, -14],
+            className: 'mine-leaflet-tooltip',
+            opacity: 1,
+          }
+        )
+      }
 
       marker.on('click', () => {
+        marker.closeTooltip()
         if (!pickModeRef.current && onSelectMarkerRef.current) {
           onSelectMarkerRef.current(item)
         }
@@ -470,9 +479,10 @@ export default function InteractiveLeafletMap({
         </div>
       )}
 
-      {/* Live cursor coordinates HUD */}
+      {/* Live cursor coordinates HUD (hidden on touch devices) */}
       {cursorCoords && (
         <div
+          className="leaflet-cursor-hud"
           style={{
             position: 'absolute',
             right: '0.75rem',

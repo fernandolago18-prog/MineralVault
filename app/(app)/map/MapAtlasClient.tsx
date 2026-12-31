@@ -417,6 +417,9 @@ export default function MapAtlasClient({
     if (shouldFocus) {
       setFocusCoords({ lat: mine.latitude, lng: mine.longitude, zoom: isSierraMineraMine(mine) ? 15 : 8 })
     }
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }, [])
 
   const handleCopyCoords = async (lat: number, lng: number) => {
@@ -648,7 +651,7 @@ export default function MapAtlasClient({
             onClick={() => handleSelectView('la-union')}
           >
             <Mountain size={15} />
-            <span>Sierra Minera de La Unión</span>
+            <span><span className="hide-on-mobile">Sierra Minera de </span>La Unión</span>
             <span style={{ fontSize: '0.62rem', fontFamily: 'JetBrains Mono, monospace', background: 'rgba(197,160,89,0.2)', padding: '0 5px', borderRadius: '9999px' }}>
               {stats.sierraMines}
             </span>
@@ -881,8 +884,33 @@ export default function MapAtlasClient({
           )}
         </div>
 
-        {/* Side inspector panel */}
-        <aside className="map-inspector">
+        {/* Mobile Bottom Sheet backdrop */}
+        {(selectedMine || selectedOrphan) && (
+          <div
+            className="map-sheet-backdrop"
+            onClick={() => {
+              setSelectedMineId(null)
+              setSelectedOrphanId(null)
+            }}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Side inspector panel (turns into Bottom Sheet on smartphone when a pin is selected) */}
+        <aside className={`map-inspector ${selectedMine || selectedOrphan ? 'is-sheet-open' : ''}`}>
+          {(selectedMine || selectedOrphan) && (
+            <button
+              type="button"
+              className="map-sheet-handle"
+              onClick={() => {
+                setSelectedMineId(null)
+                setSelectedOrphanId(null)
+              }}
+              aria-label="Cerrar panel de mina"
+            >
+              <span />
+            </button>
+          )}
           {selectedMine ? (() => {
             const meta = getMineMeta(selectedMine)
             return (

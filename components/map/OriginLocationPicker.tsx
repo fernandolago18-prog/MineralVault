@@ -162,7 +162,7 @@ export default function OriginLocationPicker({
           placeholder="Ej. Mina Agrupa Vicenta, Corta Brunita, Naica..."
           value={value.origin}
           onFocus={() => setShowSuggestions(true)}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 260)}
           onChange={e => onChange({ ...value, origin: e.target.value, mine_id: null })}
           autoComplete="off"
         />
@@ -191,17 +191,19 @@ export default function OriginLocationPicker({
               <button
                 key={mine.id}
                 type="button"
-                onMouseDown={e => {
+                onPointerDown={e => {
                   e.preventDefault()
                   applyMine(mine)
                 }}
+                onClick={() => applyMine(mine)}
                 style={{
                   width: '100%',
                   textAlign: 'left',
                   background: 'transparent',
                   border: 'none',
                   borderBottom: '1px solid var(--border-subtle)',
-                  padding: '0.5rem 0.7rem',
+                  padding: '0.6rem 0.75rem',
+                  minHeight: '42px',
                   cursor: 'pointer',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -269,9 +271,9 @@ export default function OriginLocationPicker({
               type="button"
               onClick={clearLocation}
               title="Quitar coordenadas"
-              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
             >
-              <X size={13} />
+              <X size={15} />
             </button>
           )}
         </div>
@@ -306,7 +308,7 @@ export default function OriginLocationPicker({
             </div>
 
             {/* Lat / Lng */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' }}>
               <div>
                 <label htmlFor={`${idPrefix}-lat`} style={{ fontSize: '0.64rem', marginBottom: '0.2rem' }}>Latitud</label>
                 <input
@@ -346,7 +348,7 @@ export default function OriginLocationPicker({
             </div>
 
             {/* Country / Continent */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' }}>
               <div>
                 <label htmlFor={`${idPrefix}-country`} style={{ fontSize: '0.64rem', marginBottom: '0.2rem' }}>País</label>
                 <input

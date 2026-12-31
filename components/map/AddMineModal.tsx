@@ -140,7 +140,9 @@ export default function AddMineModal({
     }}>
       <div className="card-elevated" style={{
         width: '100%', maxWidth: '540px', maxHeight: '90dvh',
-        overflowY: 'auto', padding: '1.25rem',
+        overflowY: 'auto', WebkitOverflowScrolling: 'touch',
+        padding: '1.25rem',
+        paddingBottom: 'max(1.25rem, var(--safe-area-bottom, 0px))',
         background: 'var(--bg-surface)', border: '1px solid var(--border-strong)',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
@@ -201,7 +203,7 @@ export default function AddMineModal({
             </div>
 
             {coordMode === 'utm30n' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
                 <div className="form-group">
                   <label htmlFor="mine-utm-x" style={{ fontSize: '0.64rem' }}>UTM X / Este (m)</label>
                   <input id="mine-utm-x" className="input" type="number" step="0.1" placeholder="687550" value={utmX} onChange={e => handleUtmChange(e.target.value, utmY)} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.8rem' }} />
@@ -213,7 +215,7 @@ export default function AddMineModal({
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
               <div className="form-group">
                 <label htmlFor="mine-lat" style={{ fontSize: '0.64rem' }}>Latitud * {coordMode === 'utm30n' && '(auto)'}</label>
                 <input id="mine-lat" className="input" type="number" step="0.000001" value={lat} onChange={e => setLat(e.target.value)} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.8rem' }} required />
@@ -225,7 +227,7 @@ export default function AddMineModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
             <div className="form-group">
               <label htmlFor="mine-district">Distrito / Zona</label>
               <input id="mine-district" className="input" value={district} onChange={e => setDistrict(e.target.value)} />
@@ -241,7 +243,7 @@ export default function AddMineModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '0.6rem' }}>
             <div className="form-group">
               <label htmlFor="mine-country">País</label>
               <input id="mine-country" className="input" value={country} onChange={e => setCountry(e.target.value)} />
@@ -260,7 +262,7 @@ export default function AddMineModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
             <div className="form-group">
               <label htmlFor="mine-municipality">Municipio</label>
               <input id="mine-municipality" className="input" value={municipality} onChange={e => setMunicipality(e.target.value)} />
@@ -271,7 +273,7 @@ export default function AddMineModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
             <div className="form-group">
               <label htmlFor="mine-type">Tipo de explotación</label>
               <select id="mine-type" className="input" value={mineType} onChange={e => setMineType(e.target.value as MineType)}>
@@ -290,7 +292,7 @@ export default function AddMineModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem' }}>
             <div className="form-group">
               <label htmlFor="mine-period">Periodo de actividad</label>
               <input id="mine-period" className="input" placeholder="1880–1965" value={activePeriod} onChange={e => setActivePeriod(e.target.value)} />

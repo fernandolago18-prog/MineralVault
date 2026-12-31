@@ -77,7 +77,9 @@ export default function ImportMinesModal({
     }}>
       <div className="card-elevated" style={{
         width: '100%', maxWidth: '680px', maxHeight: '90dvh',
-        overflowY: 'auto', padding: '1.25rem',
+        overflowY: 'auto', WebkitOverflowScrolling: 'touch',
+        padding: '1.25rem',
+        paddingBottom: 'max(1.25rem, var(--safe-area-bottom, 0px))',
         background: 'var(--bg-surface)', border: '1px solid var(--border-strong)',
         display: 'flex', flexDirection: 'column', gap: '1rem',
       }}>
@@ -179,7 +181,7 @@ export default function ImportMinesModal({
               <CheckCircle2 size={15} />
               <span>{drafts.length} mina{drafts.length !== 1 ? 's' : ''} validada{drafts.length !== 1 ? 's' : ''} lista{drafts.length !== 1 ? 's' : ''} para importar</span>
             </div>
-            <div style={{ maxHeight: '220px', overflow: 'auto', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xs)' }}>
+            <div style={{ maxHeight: '220px', overflow: 'auto', WebkitOverflowScrolling: 'touch', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xs)' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.74rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-elevated)', textAlign: 'left', position: 'sticky', top: 0 }}>
