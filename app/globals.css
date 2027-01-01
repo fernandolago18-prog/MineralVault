@@ -1912,3 +1912,217 @@ label {
   }
 }
 
+/* ============================================================
+   ORBITAL DESCENT ANIMATION (Espacio → Atmósfera → Mapa)
+   ============================================================ */
+.orbital-globe-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.orbital-globe-layer.is-fading {
+  opacity: 0;
+  transform: scale(1.18);
+  pointer-events: none;
+}
+
+.orbital-descent-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 420ms ease;
+}
+
+.orbital-descent-overlay.is-fading {
+  opacity: 0.92;
+}
+
+.orbital-atmosphere-halo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(104, 184, 255, 0) 32%, rgba(104, 184, 255, 0.28) 68%, rgba(230, 181, 102, 0.36) 100%);
+  mix-blend-mode: screen;
+  transition: opacity 180ms ease;
+}
+
+.orbital-cloud-layer {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: blur(18px);
+}
+
+.orbital-cloud-1 {
+  background:
+    radial-gradient(ellipse 34% 26% at 24% 32%, rgba(240, 246, 255, 0.85), transparent 70%),
+    radial-gradient(ellipse 40% 24% at 72% 66%, rgba(226, 238, 255, 0.78), transparent 70%),
+    radial-gradient(ellipse 30% 20% at 54% 24%, rgba(255, 255, 255, 0.65), transparent 68%);
+}
+
+.orbital-cloud-2 {
+  background:
+    radial-gradient(ellipse 44% 28% at 62% 38%, rgba(215, 233, 255, 0.78), transparent 72%),
+    radial-gradient(ellipse 32% 24% at 32% 70%, rgba(250, 252, 255, 0.72), transparent 68%);
+}
+
+.orbital-cloud-3 {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(245, 250, 255, 0.9) 0%, rgba(173, 214, 255, 0.55) 36%, transparent 72%);
+}
+
+.orbital-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 96px;
+  height: 96px;
+  will-change: transform, opacity;
+}
+
+.orbital-reticle-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(197, 160, 89, 0.75);
+  box-shadow: 0 0 18px rgba(197, 160, 89, 0.35), inset 0 0 14px rgba(104, 184, 255, 0.25);
+}
+
+.orbital-reticle-ring::before,
+.orbital-reticle-ring::after {
+  content: '';
+  position: absolute;
+  background: rgba(197, 160, 89, 0.85);
+}
+
+.orbital-reticle-ring::before {
+  top: 50%;
+  left: -10px;
+  right: -10px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.orbital-reticle-ring::after {
+  left: 50%;
+  top: -10px;
+  bottom: -10px;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.orbital-reticle-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e6c47a;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(230, 196, 122, 0.9);
+}
+
+.orbital-telemetry-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(calc(100% - 2rem), 480px);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: rgba(10, 12, 18, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.orbital-telemetry-phase {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.64rem;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7cc4ff;
+  margin-bottom: 0.15rem;
+}
+
+.orbital-telemetry-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7cc4ff;
+  box-shadow: 0 0 8px #7cc4ff;
+  animation: orbitalPulse 1s ease-in-out infinite;
+}
+
+.orbital-telemetry-alt {
+  margin-left: auto;
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.orbital-telemetry-title {
+  font-family: 'Fraunces', serif;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orbital-telemetry-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.66rem;
+  color: var(--text-secondary);
+}
+
+.orbital-telemetry-coords {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.orbital-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.orbital-skip-btn:hover {
+  background: rgba(197, 160, 89, 0.18);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+@keyframes orbitalPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+

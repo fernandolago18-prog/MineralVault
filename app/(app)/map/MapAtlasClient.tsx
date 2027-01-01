@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Globe2,
   Map as MapIcon,
@@ -41,8 +41,9 @@ import {
   isSierraMineraMine,
   type ParsedMineDraft,
 } from '@/lib/geo/sierra-minera-seed'
-import type { GlobePin } from '@/components/map/WorldGlobe3D'
+import type { GlobePin, OrbitalDiveProgress } from '@/components/map/WorldGlobe3D'
 import type { BaseLayerKey, LaUnionLayersConfig, MapMarkerItem } from '@/components/map/InteractiveLeafletMap'
+import OrbitalDescentOverlay from '@/components/map/OrbitalDescentOverlay'
 import AddMineModal from '@/components/map/AddMineModal'
 import ImportMinesModal from '@/components/map/ImportMinesModal'
 
@@ -188,6 +189,26 @@ export default function MapAtlasClient({
   const [newMineCoords, setNewMineCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'info' } | null>(null)
+  const [orbitalDive, setOrbitalDive] = useState<{
+    mine: Mine
+    targetMode: 'world' | 'la-union'
+    phase: 'orbit' | 'atmosphere' | 'arrival'
+    progress: number
+    altitudeKm: number
+    fadingGlobe: boolean
+  } | null>(null)
+  const diveFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const orbitalDiveRef = useRef(orbitalDive)
+
+  useEffect(() => {
+    orbitalDiveRef.current = orbitalDive
+  }, [orbitalDive])
+
+  useEffect(() => {
+    return () => {
+      if (diveFinishTimerRef.current) clearTimeout(diveFinishTimerRef.current)
+    }
+  }, [])
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToast({ msg, type })
@@ -401,7 +422,96 @@ export default function MapAtlasClient({
     return list
   }, [filteredMines, orphanSpecimens, viewMode, activeContinent, onlyWithSpecimens, specimensByMineId])
 
+  const clearDiveTimer = useCallback(() => {
+    if (diveFinishTimerRef.current) {
+      clearTimeout(diveFinishTimerRef.current)
+      diveFinishTimerRef.current = null
+    }
+  }, [])
+
+  const finishOrbitalDiveNow = useCallback((mine: Mine, targetMode: 'world' | 'la-union') => {
+    clearDiveTimer()
+    setViewMode(targetMode)
+    setBaseLayer('satellite')
+    setFocusCoords({
+      lat: mine.latitude,
+      lng: mine.longitude,
+      zoom: targetMode === 'la-union' ? 15 : 13,
+    })
+    setOrbitalDive(null)
+  }, [clearDiveTimer])
+
+  const startOrbitalDive = useCallback((mine: Mine) => {
+    clearDiveTimer()
+    const targetMode: 'world' | 'la-union' = isSierraMineraMine(mine) ? 'la-union' : 'world'
+    setSelectedOrphanId(null)
+    setSelectedMineId(mine.id)
+    setPickForNewMine(false)
+    setBaseLayer('satellite')
+
+    if (activeContinent !== 'all' && activeContinent !== mine.continent) {
+      setActiveContinent('all')
+    }
+    if (targetMode === 'la-union' && activeSector !== 'all' && activeSector !== (mine.sector ?? '')) {
+      setActiveSector('all')
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (prefersReducedMotion) {
+      finishOrbitalDiveNow(mine, targetMode)
+      return
+    }
+
+    setViewMode('globe')
+    setOrbitalDive({
+      mine,
+      targetMode,
+      phase: 'orbit',
+      progress: 0,
+      altitudeKm: 12500,
+      fadingGlobe: false,
+    })
+
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [activeContinent, activeSector, clearDiveTimer, finishOrbitalDiveNow])
+
+  const handleDiveProgress = useCallback((info: OrbitalDiveProgress) => {
+    setOrbitalDive(prev => {
+      if (!prev || prev.fadingGlobe) return prev
+      return {
+        ...prev,
+        phase: info.phase,
+        progress: info.progress,
+        altitudeKm: info.altitudeKm,
+      }
+    })
+  }, [])
+
+  const handleDiveComplete = useCallback(() => {
+    const current = orbitalDiveRef.current
+    if (!current || current.fadingGlobe) return
+    setOrbitalDive(prev => (prev ? { ...prev, phase: 'arrival', progress: 1, altitudeKm: 12, fadingGlobe: true } : null))
+    setFocusCoords({
+      lat: current.mine.latitude,
+      lng: current.mine.longitude,
+      zoom: current.targetMode === 'la-union' ? 15 : 13,
+    })
+    clearDiveTimer()
+    diveFinishTimerRef.current = setTimeout(() => {
+      setViewMode(current.targetMode)
+      setOrbitalDive(null)
+      diveFinishTimerRef.current = null
+    }, 520)
+  }, [clearDiveTimer])
+
   const handleSelectView = (next: ViewMode) => {
+    clearDiveTimer()
+    setOrbitalDive(null)
     setViewMode(next)
     setPickForNewMine(false)
     if (next === 'la-union') {
@@ -413,6 +523,10 @@ export default function MapAtlasClient({
   }
 
   const handleSelectMine = useCallback((mine: Mine, shouldFocus = true) => {
+    if (viewMode === 'globe') {
+      startOrbitalDive(mine)
+      return
+    }
     setSelectedOrphanId(null)
     setSelectedMineId(mine.id)
     if (shouldFocus) {
@@ -421,7 +535,7 @@ export default function MapAtlasClient({
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  }, [])
+  }, [startOrbitalDive, viewMode])
 
   const handleCopyCoords = async (lat: number, lng: number) => {
     try {
@@ -841,21 +955,68 @@ export default function MapAtlasClient({
       <div className="map-workspace">
         <div className="map-viewport-card">
           {viewMode === 'globe' ? (
-            <WorldGlobe3D
-              pins={globePins}
-              activeContinent={activeContinent}
-              selectedMineId={selectedMineId}
-              onSelectContinent={setActiveContinent}
-              onSelectPin={pin => {
-                if (pin.mine) {
-                  handleSelectMine(pin.mine, false)
-                } else if (pin.id.startsWith('orphan-')) {
-                  setSelectedMineId(null)
-                  setSelectedOrphanId(pin.id.replace('orphan-', ''))
-                }
-              }}
-              onOpenSierraMinera={() => handleSelectView('la-union')}
-            />
+            <>
+              {orbitalDive && (
+                <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+                  <InteractiveLeafletMap
+                    key={`dive-map-${orbitalDive.mine.id}`}
+                    mode={orbitalDive.targetMode}
+                    baseLayer="satellite"
+                    markers={mapMarkers}
+                    activeContinent="all"
+                    activeSector="all"
+                    selectedId={orbitalDive.mine.id}
+                    initialView={{
+                      lat: orbitalDive.mine.latitude,
+                      lng: orbitalDive.mine.longitude,
+                      zoom: orbitalDive.targetMode === 'la-union' ? 11 : 8,
+                    }}
+                    focusCoords={orbitalDive.fadingGlobe ? focusCoords : null}
+                    laUnionLayers={laUnionLayers}
+                  />
+                </div>
+              )}
+
+              <div className={orbitalDive ? `orbital-globe-layer ${orbitalDive.fadingGlobe ? 'is-fading' : ''}` : undefined} style={orbitalDive ? undefined : { width: '100%', height: '100%' }}>
+                <WorldGlobe3D
+                  pins={globePins}
+                  activeContinent={activeContinent}
+                  selectedMineId={selectedMineId}
+                  diveTarget={
+                    orbitalDive
+                      ? {
+                          lat: orbitalDive.mine.latitude,
+                          lng: orbitalDive.mine.longitude,
+                          id: orbitalDive.mine.id,
+                        }
+                      : null
+                  }
+                  onDiveProgress={handleDiveProgress}
+                  onDiveComplete={handleDiveComplete}
+                  onSelectContinent={setActiveContinent}
+                  onSelectPin={pin => {
+                    if (pin.mine) {
+                      startOrbitalDive(pin.mine)
+                    } else if (pin.id.startsWith('orphan-')) {
+                      setSelectedMineId(null)
+                      setSelectedOrphanId(pin.id.replace('orphan-', ''))
+                    }
+                  }}
+                  onOpenSierraMinera={() => handleSelectView('la-union')}
+                />
+              </div>
+
+              {orbitalDive && (
+                <OrbitalDescentOverlay
+                  mine={orbitalDive.mine}
+                  phase={orbitalDive.phase}
+                  progress={orbitalDive.progress}
+                  altitudeKm={orbitalDive.altitudeKm}
+                  fadingGlobe={orbitalDive.fadingGlobe}
+                  onSkip={() => finishOrbitalDiveNow(orbitalDive.mine, orbitalDive.targetMode)}
+                />
+              )}
+            </>
           ) : (
             <InteractiveLeafletMap
               mode={viewMode}
@@ -864,6 +1025,15 @@ export default function MapAtlasClient({
               activeContinent={activeContinent}
               activeSector={activeSector}
               selectedId={selectedMineId ?? (selectedOrphanId ? `orphan-${selectedOrphanId}` : null)}
+              initialView={
+                focusCoords
+                  ? {
+                      lat: focusCoords.lat,
+                      lng: focusCoords.lng,
+                      zoom: focusCoords.zoom ?? (viewMode === 'la-union' ? 15 : 13),
+                    }
+                  : null
+              }
               focusCoords={focusCoords}
               pickMode={pickForNewMine}
               pickedCoords={newMineCoords}
@@ -886,7 +1056,7 @@ export default function MapAtlasClient({
         </div>
 
         {/* Mobile Bottom Sheet backdrop */}
-        {(selectedMine || selectedOrphan) && (
+        {(selectedMine || selectedOrphan) && !orbitalDive && (
           <div
             className="map-sheet-backdrop"
             onClick={() => {
@@ -898,7 +1068,7 @@ export default function MapAtlasClient({
         )}
 
         {/* Side inspector panel (turns into Bottom Sheet on smartphone when a pin is selected) */}
-        <aside className={`map-inspector ${selectedMine || selectedOrphan ? 'is-sheet-open' : ''}`}>
+        <aside className={`map-inspector ${(selectedMine || selectedOrphan) && !orbitalDive ? 'is-sheet-open' : ''}`}>
           {(selectedMine || selectedOrphan) && (
             <button
               type="button"
@@ -998,14 +1168,21 @@ export default function MapAtlasClient({
                   >
                     {copiedCoords ? <Check size={14} style={{ color: '#34d399' }} /> : <Copy size={14} />}
                   </button>
+                  {viewMode !== 'globe' && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      title="Animación de descenso desde el espacio"
+                      onClick={() => startOrbitalDive(selectedMine)}
+                    >
+                      <Globe2 size={12} /> Descenso
+                    </button>
+                  )}
                   {viewMode === 'globe' && isSierraMineraMine(selectedMine) && (
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      onClick={() => {
-                        handleSelectView('la-union')
-                        setFocusCoords({ lat: selectedMine.latitude, lng: selectedMine.longitude, zoom: 15 })
-                      }}
+                      onClick={() => startOrbitalDive(selectedMine)}
                     >
                       <Navigation size={12} /> Ver
                     </button>

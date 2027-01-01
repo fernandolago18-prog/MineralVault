@@ -29,10 +29,19 @@ export interface GlobePin {
   mine?: Mine
 }
 
+export interface OrbitalDiveProgress {
+  progress: number
+  phase: 'orbit' | 'atmosphere' | 'arrival'
+  altitudeKm: number
+}
+
 interface WorldGlobe3DProps {
   pins: GlobePin[]
   activeContinent: Continent | 'all'
   selectedMineId: string | null
+  diveTarget?: { lat: number; lng: number; id: string } | null
+  onDiveProgress?: (info: OrbitalDiveProgress) => void
+  onDiveComplete?: () => void
   onSelectPin: (pin: GlobePin) => void
   onSelectContinent?: (continent: Continent | 'all') => void
   onOpenSierraMinera: () => void
@@ -140,8 +149,8 @@ function buildWorldTexture(activeContinent: Continent | 'all'): HTMLCanvasElemen
       ctx.strokeStyle = 'rgba(229, 194, 118, 0.85)'
       ctx.lineWidth = 1.6
     } else {
-      ctx.fillStyle = continent === 'Antarctica' ? '#161a24' : '#1b202d'
-      ctx.strokeStyle = 'rgba(197, 160, 89, 0.32)'
+      ctx.fillStyle = continent === 'Antarctica' ? '#1d2332' : '#242c3d'
+      ctx.strokeStyle = 'rgba(197, 160, 89, 0.44)'
       ctx.lineWidth = 0.9
     }
     ctx.fill('evenodd')
@@ -160,6 +169,9 @@ export default function WorldGlobe3D({
   pins,
   activeContinent,
   selectedMineId,
+  diveTarget = null,
+  onDiveProgress,
+  onDiveComplete,
   onSelectPin,
   onSelectContinent,
   onOpenSierraMinera,
@@ -168,6 +180,9 @@ export default function WorldGlobe3D({
   const mountRef = useRef<HTMLDivElement>(null)
   const onSelectPinRef = useRef(onSelectPin)
   const onOpenSierraRef = useRef(onOpenSierraMinera)
+  const onDiveProgressRef = useRef(onDiveProgress)
+  const onDiveCompleteRef = useRef(onDiveComplete)
+  const isDivingRef = useRef(Boolean(diveTarget))
   const continentLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const [autoRotateEnabled, setAutoRotateEnabled] = useState(true)
   const autoRotateRef = useRef(true)
@@ -203,6 +218,31 @@ export default function WorldGlobe3D({
   } | null>(null)
   const pulseRingRef = useRef<THREE.Mesh | null>(null)
   const pulseRingMatRef = useRef<THREE.MeshBasicMaterial | null>(null)
+  const atmosMatRef = useRef<THREE.ShaderMaterial | null>(null)
+  const starsRef = useRef<THREE.Points | null>(null)
+  const diveStateRef = useRef<{
+    active: boolean
+    id: string
+    startMs: number
+    durationMs: number
+    startDir: THREE.Vector3
+    endDir: THREE.Vector3
+    startRadius: number
+    startFov: number
+    lastEmitMs: number
+    completed: boolean
+  }>({
+    active: false,
+    id: '',
+    startMs: 0,
+    durationMs: 1850,
+    startDir: new THREE.Vector3(0, 0, 1),
+    endDir: new THREE.Vector3(0, 0, 1),
+    startRadius: 2.55,
+    startFov: 42,
+    lastEmitMs: 0,
+    completed: false,
+  })
 
   useEffect(() => {
     onSelectPinRef.current = onSelectPin
@@ -213,15 +253,72 @@ export default function WorldGlobe3D({
   }, [onOpenSierraMinera])
 
   useEffect(() => {
+    onDiveProgressRef.current = onDiveProgress
+  }, [onDiveProgress])
+
+  useEffect(() => {
+    onDiveCompleteRef.current = onDiveComplete
+  }, [onDiveComplete])
+
+  // Start or reset orbital dive when diveTarget changes
+  useEffect(() => {
+    const cam = cameraRef.current
+    const controls = controlsRef.current
+    isDivingRef.current = Boolean(diveTarget)
+
+    if (!diveTarget) {
+      diveStateRef.current.active = false
+      diveStateRef.current.id = ''
+      diveStateRef.current.completed = false
+      if (controls) controls.enabled = true
+      if (cam && cam.fov !== 42) {
+        cam.fov = 42
+        cam.updateProjectionMatrix()
+      }
+      if (starsRef.current) starsRef.current.scale.setScalar(1)
+      if (atmosMatRef.current) {
+        atmosMatRef.current.uniforms.glowIntensity.value = 1.0
+        atmosMatRef.current.uniforms.glowColor.value.setHex(0xc5a059)
+      }
+      return
+    }
+
+    if (!cam) return
+    setHoverInfo(null)
+    cameraTargetRef.current.active = false
+    if (controls) {
+      controls.autoRotate = false
+      controls.enabled = false
+    }
+
+    const startRadius = Math.max(1.4, cam.position.length())
+    const startDir = cam.position.clone().normalize()
+    const endDir = new THREE.Vector3(...latLngToVector3Tuple(diveTarget.lat, diveTarget.lng, 1)).normalize()
+
+    diveStateRef.current = {
+      active: true,
+      id: diveTarget.id,
+      startMs: performance.now(),
+      durationMs: 1850,
+      startDir,
+      endDir,
+      startRadius,
+      startFov: cam.fov,
+      lastEmitMs: 0,
+      completed: false,
+    }
+  }, [diveTarget])
+
+  useEffect(() => {
     autoRotateRef.current = autoRotateEnabled
-    if (controlsRef.current) {
+    if (controlsRef.current && !isDivingRef.current) {
       controlsRef.current.autoRotate = autoRotateEnabled && activeContinent === 'all' && !selectedMineId
     }
   }, [autoRotateEnabled, activeContinent, selectedMineId])
 
   // Smooth camera transition when active continent changes
   useEffect(() => {
-    if (selectedMineId) return
+    if (selectedMineId || isDivingRef.current) return
     if (activeContinent === 'all') {
       cameraTargetRef.current = {
         pos: new THREE.Vector3(...latLngToVector3Tuple(32, 0, 2.65)),
@@ -242,7 +339,7 @@ export default function WorldGlobe3D({
 
   // Smooth camera fly-to selected mine
   useEffect(() => {
-    if (!selectedMineId) return
+    if (!selectedMineId || isDivingRef.current) return
     const targetPin = pins.find(p => p.mine?.id === selectedMineId)
     if (!targetPin) return
     cameraTargetRef.current = {
@@ -286,15 +383,19 @@ export default function WorldGlobe3D({
     renderer.toneMappingExposure = 1.15
     container.appendChild(renderer.domElement)
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xd4d9e8, 0.9)
+    // Lighting — uniforme desde cualquier ángulo (luces principales acopladas a la cámara)
+    scene.add(camera)
+    const ambientLight = new THREE.AmbientLight(0xeef2fa, 1.85)
     scene.add(ambientLight)
-    const sunLight = new THREE.DirectionalLight(0xfff4df, 1.8)
-    sunLight.position.set(5, 4, 4)
-    scene.add(sunLight)
-    const rimLight = new THREE.DirectionalLight(0x4b74a8, 0.75)
-    rimLight.position.set(-4, -2, -3)
-    scene.add(rimLight)
+    const hemiLight = new THREE.HemisphereLight(0xfff7e6, 0x3b4d70, 0.75)
+    scene.add(hemiLight)
+    const sunLight = new THREE.DirectionalLight(0xfff6e5, 1.35)
+    sunLight.position.set(2.5, 2.2, 3.5)
+    scene.add(sunLight.target)
+    camera.add(sunLight)
+    const rimLight = new THREE.DirectionalLight(0x7fa2d4, 0.65)
+    rimLight.position.set(-3, -1.5, 1.5)
+    camera.add(rimLight)
 
     // Subtle starfield
     const starCount = 900
@@ -320,6 +421,7 @@ export default function WorldGlobe3D({
     })
     const stars = new THREE.Points(starGeo, starMat)
     scene.add(stars)
+    starsRef.current = stars
 
     // Earth sphere with procedural TopoJSON canvas texture
     const earthCanvas = buildWorldTexture(activeContinent)
@@ -331,17 +433,18 @@ export default function WorldGlobe3D({
     const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 72, 72)
     const earthMat = new THREE.MeshStandardMaterial({
       map: earthTexture,
-      roughness: 0.78,
-      metalness: 0.14,
+      roughness: 0.84,
+      metalness: 0.06,
     })
     const earthMesh = new THREE.Mesh(earthGeo, earthMat)
     scene.add(earthMesh)
 
-    // Fresnel atmospheric glow
+    // Fresnel atmospheric glow (dynamic during orbital reentry)
     const atmosGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.075, 64, 64)
     const atmosMat = new THREE.ShaderMaterial({
       uniforms: {
         glowColor: { value: new THREE.Color(0xc5a059) },
+        glowIntensity: { value: 1.0 },
       },
       vertexShader: `
         varying vec3 vNormal;
@@ -352,10 +455,11 @@ export default function WorldGlobe3D({
       `,
       fragmentShader: `
         uniform vec3 glowColor;
+        uniform float glowIntensity;
         varying vec3 vNormal;
         void main() {
-          float intensity = pow(0.62 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-          gl_FragColor = vec4(glowColor, clamp(intensity, 0.0, 0.45));
+          float intensity = pow(max(0.0, 0.64 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.9);
+          gl_FragColor = vec4(glowColor, clamp(intensity * glowIntensity, 0.0, 0.88));
         }
       `,
       side: THREE.BackSide,
@@ -365,6 +469,7 @@ export default function WorldGlobe3D({
     })
     const atmosMesh = new THREE.Mesh(atmosGeo, atmosMat)
     scene.add(atmosMesh)
+    atmosMatRef.current = atmosMat
 
     // Pins group (populated dynamically without recreating WebGL context)
     const pinsGroup = new THREE.Group()
@@ -522,6 +627,13 @@ export default function WorldGlobe3D({
     }))
     const tempVec = new THREE.Vector3()
     const camDir = new THREE.Vector3()
+    const diveQuat = new THREE.Quaternion()
+    const diveCurrentDir = new THREE.Vector3()
+    const goldColor = new THREE.Color(0xc5a059)
+    const stratBlueColor = new THREE.Color(0x68b8ff)
+    const warmReentryColor = new THREE.Color(0xe6b566)
+    const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+    const easeInCubic = (x: number) => x * x * x
 
     // Animation loop
     let animId = 0
@@ -537,15 +649,74 @@ export default function WorldGlobe3D({
         pulseRingMatRef.current.opacity = 0.85 - 0.5 * (0.5 + 0.5 * Math.sin(t * 2.6))
       }
 
-      // Smooth camera fly-to target
-      if (cameraTargetRef.current.active) {
-        camera.position.lerp(cameraTargetRef.current.pos, 0.06)
-        if (camera.position.distanceTo(cameraTargetRef.current.pos) < 0.025) {
-          cameraTargetRef.current.active = false
+      const dive = diveStateRef.current
+      if (dive.active) {
+        const now = performance.now()
+        const progress = Math.min(1, (now - dive.startMs) / dive.durationMs)
+
+        let radius = dive.startRadius
+        let phase: 'orbit' | 'atmosphere' | 'arrival' = 'orbit'
+        let altitudeKm = 12500
+
+        if (progress <= 0.48) {
+          // Tramo 1: alineación orbital sobre el yacimiento y primer acercamiento
+          const p = progress / 0.48
+          const eased = easeInOutCubic(p)
+          diveQuat.setFromUnitVectors(dive.startDir, dive.endDir)
+          diveCurrentDir.copy(dive.startDir).applyQuaternion(
+            new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), diveQuat, eased)
+          ).normalize()
+          radius = dive.startRadius + (1.62 - dive.startRadius) * eased
+          camera.position.copy(diveCurrentDir.multiplyScalar(radius))
+          camera.lookAt(0, 0, 0)
+          camera.fov = dive.startFov + (46 - dive.startFov) * eased
+          camera.updateProjectionMatrix()
+
+          atmosMat.uniforms.glowIntensity.value = 1.0 + p * 0.7
+          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(stratBlueColor, p * 0.65)
+          stars.scale.setScalar(1.0 + p * 0.04)
+
+          phase = 'orbit'
+          altitudeKm = Math.round(12500 + (280 - 12500) * eased)
+        } else {
+          // Tramo 2: entrada atmosférica rápida y cruce hacia la superficie
+          const p = (progress - 0.48) / 0.52
+          const eased = easeInCubic(p)
+          radius = 1.62 + (1.035 - 1.62) * eased
+          camera.position.copy(dive.endDir.clone().multiplyScalar(radius))
+          camera.lookAt(0, 0, 0)
+          camera.fov = 46 + (64 - 46) * eased
+          camera.updateProjectionMatrix()
+
+          atmosMat.uniforms.glowIntensity.value = 1.7 + Math.sin(p * Math.PI) * 1.65
+          atmosMat.uniforms.glowColor.value.copy(stratBlueColor).lerp(warmReentryColor, p * 0.42)
+          stars.scale.setScalar(1.04 + eased * 0.14)
+
+          phase = progress >= 0.84 ? 'arrival' : 'atmosphere'
+          altitudeKm = Math.max(12, Math.round(280 * (1 - eased)))
         }
+
+        if (now - dive.lastEmitMs >= 40 || progress >= 1) {
+          dive.lastEmitMs = now
+          onDiveProgressRef.current?.({ progress, phase, altitudeKm })
+        }
+
+        if (progress >= 1 && !dive.completed) {
+          dive.completed = true
+          dive.active = false
+          onDiveCompleteRef.current?.()
+        }
+      } else {
+        // Smooth camera fly-to target
+        if (cameraTargetRef.current.active) {
+          camera.position.lerp(cameraTargetRef.current.pos, 0.06)
+          if (camera.position.distanceTo(cameraTargetRef.current.pos) < 0.025) {
+            cameraTargetRef.current.active = false
+          }
+        }
+        controls.update()
       }
 
-      controls.update()
       renderer.render(scene, camera)
 
       // Project continent labels directly to DOM refs (zero React re-renders per frame)
@@ -557,7 +728,7 @@ export default function WorldGlobe3D({
           const el = continentLabelRefs.current[anchor.key]
           if (!el) continue
           const dot = anchor.normal.dot(camDir)
-          if (dot < 0.2) {
+          if (isDivingRef.current || dot < 0.2) {
             el.style.opacity = '0'
             el.style.pointerEvents = 'none'
           } else {
@@ -595,6 +766,8 @@ export default function WorldGlobe3D({
       sharedPinGeosRef.current = null
       pulseRingRef.current = null
       pulseRingMatRef.current = null
+      atmosMatRef.current = null
+      starsRef.current = null
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)
       }
@@ -707,6 +880,7 @@ export default function WorldGlobe3D({
       </div>
 
       {/* Top-right compact HUD controls */}
+      {!diveTarget && (
       <div style={{ position: 'absolute', top: '0.85rem', right: '0.85rem', display: 'flex', gap: '0.35rem', zIndex: 12 }}>
         <button
           type="button"
@@ -727,9 +901,10 @@ export default function WorldGlobe3D({
           <span>Global</span>
         </button>
       </div>
+      )}
 
       {/* Tooltip overlay */}
-      {hoverInfo && (
+      {!diveTarget && hoverInfo && (
         <div
           style={{
             position: 'absolute',
@@ -762,6 +937,7 @@ export default function WorldGlobe3D({
       )}
 
       {/* Legend */}
+      {!diveTarget && (
       <div
         className="globe-legend-bar"
         style={{
@@ -794,8 +970,10 @@ export default function WorldGlobe3D({
           Sierra Minera de La Unión
         </span>
       </div>
+      )}
 
       {/* Interaction hint */}
+      {!diveTarget && (
       <div
         className="globe-hint-bar"
         style={{
@@ -814,6 +992,7 @@ export default function WorldGlobe3D({
       >
         Arrastra para girar · Rueda para zoom · Clic en un pin
       </div>
+      )}
     </div>
   )
 }

@@ -44,6 +44,7 @@ interface InteractiveLeafletMapProps {
   activeContinent?: Continent | 'all'
   activeSector?: string
   selectedId?: string | null
+  initialView?: { lat: number; lng: number; zoom: number } | null
   focusCoords?: { lat: number; lng: number; zoom?: number } | null
   pickMode?: boolean
   pickedCoords?: { lat: number; lng: number } | null
@@ -113,6 +114,7 @@ export default function InteractiveLeafletMap({
   activeContinent = 'all',
   activeSector = 'all',
   selectedId = null,
+  initialView = null,
   focusCoords = null,
   pickMode = false,
   pickedCoords = null,
@@ -130,6 +132,8 @@ export default function InteractiveLeafletMap({
   const onSelectMarkerRef = useRef(onSelectMarker)
   const onPickCoordsRef = useRef(onPickCoords)
   const pickModeRef = useRef(pickMode)
+  const didSkipInitialModeFitRef = useRef(false)
+  const hasInitialTargetRef = useRef(Boolean(initialView || focusCoords))
 
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number } | null>(null)
 
@@ -143,15 +147,19 @@ export default function InteractiveLeafletMap({
     if (!el || mapRef.current) return
 
     const map = L.map(el, {
-      center: mode === 'la-union' ? SIERRA_MINERA_CENTER : [28, 5],
-      zoom: mode === 'la-union' ? 13 : 2,
+      center: initialView
+        ? [initialView.lat, initialView.lng]
+        : mode === 'la-union'
+          ? SIERRA_MINERA_CENTER
+          : [28, 5],
+      zoom: initialView ? initialView.zoom : mode === 'la-union' ? 13 : 2,
       minZoom: 2,
       maxZoom: 19,
       zoomControl: true,
       worldCopyJump: true,
     })
 
-    if (mode === 'la-union') {
+    if (!initialView && mode === 'la-union') {
       map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24] })
     }
 
@@ -293,10 +301,15 @@ export default function InteractiveLeafletMap({
     }
   }, [mode, laUnionLayers.perimeter, laUnionLayers.camino33, laUnionLayers.landmarks])
 
-  // Fit bounds on explicit mode switch
+  // Fit bounds on explicit mode switch (preserve initial landing view on first mount)
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
+    if (!didSkipInitialModeFitRef.current && hasInitialTargetRef.current) {
+      didSkipInitialModeFitRef.current = true
+      return
+    }
+    didSkipInitialModeFitRef.current = true
     const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
     if (mode === 'la-union') {
       map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
@@ -310,6 +323,7 @@ export default function InteractiveLeafletMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || mode !== 'world') return
+    if (hasInitialTargetRef.current && activeContinent === 'all') return
     if (activeContinent === 'all') {
       map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
       return
