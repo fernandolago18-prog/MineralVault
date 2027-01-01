@@ -176,6 +176,7 @@ export default function InteractiveLeafletMap({
     const tileLayer = L.tileLayer(tileCfg.url, {
       attribution: tileCfg.attribution,
       maxZoom: tileCfg.maxZoom,
+      keepBuffer: 6,
     }).addTo(map)
     tileLayerRef.current = tileLayer
 
@@ -234,6 +235,7 @@ export default function InteractiveLeafletMap({
     tileLayerRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
+      keepBuffer: 6,
     }).addTo(map)
     tileLayerRef.current.bringToBack()
   }, [baseLayer, mode])
@@ -478,7 +480,10 @@ export default function InteractiveLeafletMap({
   }, [markers, selectedId])
 
   return (
-    <div style={{ position: 'relative', width: '100%', height, background: '#0b0e16' }}>
+    <div
+      className={diveInitialView ? 'leaflet-orbital-diving' : undefined}
+      style={{ position: 'relative', width: '100%', height, background: '#0b0e16' }}
+    >
       <div ref={containerRef} style={{ width: '100%', height: '100%', zIndex: 1 }} />
 
       {/* Pick mode banner */}

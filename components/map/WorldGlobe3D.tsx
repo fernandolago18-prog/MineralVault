@@ -222,6 +222,7 @@ export default function WorldGlobe3D({
   const pulseRingRef = useRef<THREE.Mesh | null>(null)
   const pulseRingMatRef = useRef<THREE.MeshBasicMaterial | null>(null)
   const atmosMatRef = useRef<THREE.ShaderMaterial | null>(null)
+  const reentryMatRef = useRef<THREE.ShaderMaterial | null>(null)
   const starsRef = useRef<THREE.Points | null>(null)
   const diveTargetRef = useRef(diveTarget)
   const diveStateRef = useRef<{
@@ -231,6 +232,8 @@ export default function WorldGlobe3D({
     durationMs: number
     startDir: THREE.Vector3
     endDir: THREE.Vector3
+    approachTangent: THREE.Vector3
+    startAngle: number
     startRadius: number
     startFov: number
     peaked: boolean
@@ -242,6 +245,8 @@ export default function WorldGlobe3D({
     durationMs: 3400,
     startDir: new THREE.Vector3(0, 0, 1),
     endDir: new THREE.Vector3(0, 0, 1),
+    approachTangent: new THREE.Vector3(0, -1, 0),
+    startAngle: 0,
     startRadius: 2.55,
     startFov: 42,
     peaked: false,
@@ -258,15 +263,22 @@ export default function WorldGlobe3D({
       diveStateRef.current.id = ''
       diveStateRef.current.peaked = false
       diveStateRef.current.completed = false
-      if (controls) controls.enabled = true
+      if (controls) {
+        controls.target.set(0, 0, 0)
+        controls.enabled = true
+      }
       if (cam && cam.fov !== 42) {
         cam.fov = 42
         cam.updateProjectionMatrix()
       }
       if (starsRef.current) starsRef.current.scale.setScalar(1)
+      if (pinsGroupRef.current) pinsGroupRef.current.scale.setScalar(1)
       if (atmosMatRef.current) {
         atmosMatRef.current.uniforms.glowIntensity.value = 1.0
         atmosMatRef.current.uniforms.glowColor.value.setHex(0xc5a059)
+      }
+      if (reentryMatRef.current) {
+        reentryMatRef.current.uniforms.uReentry.value = 0.0
       }
       return
     }
@@ -282,6 +294,15 @@ export default function WorldGlobe3D({
     const startRadius = Math.max(1.4, cam.position.length())
     const startDir = cam.position.clone().normalize()
     const endDir = new THREE.Vector3(...latLngToVector3Tuple(target.lat, target.lng, 1)).normalize()
+    const startAngle = startDir.angleTo(endDir)
+
+    // Vector tangente estable para trazar una aproximación orbital oblicua viendo el horizonte curvo
+    const rawTangent = startDir.clone().sub(endDir.clone().multiplyScalar(startDir.dot(endDir)))
+    if (rawTangent.lengthSq() < 0.0004) {
+      const refAxis = Math.abs(endDir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, -1, 0)
+      rawTangent.copy(refAxis).sub(endDir.clone().multiplyScalar(refAxis.dot(endDir)))
+    }
+    const approachTangent = rawTangent.normalize()
 
     diveStateRef.current = {
       active: true,
@@ -290,6 +311,8 @@ export default function WorldGlobe3D({
       durationMs: 3400,
       startDir,
       endDir,
+      approachTangent,
+      startAngle,
       startRadius,
       startFov: cam.fov,
       peaked: false,
@@ -380,7 +403,8 @@ export default function WorldGlobe3D({
     const heightPx = container.clientHeight || 520
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(42, width / heightPx, 0.1, 100)
+    // near = 0.005 evita cualquier recorte de geometría al rasar las nubes a baja órbita
+    const camera = new THREE.PerspectiveCamera(42, width / heightPx, 0.005, 100)
     const initialCam = latLngToVector3Tuple(36.0, -4.0, 2.55)
     camera.position.set(...initialCam)
     camera.lookAt(0, 0, 0)
@@ -453,8 +477,108 @@ export default function WorldGlobe3D({
     const earthMesh = new THREE.Mesh(earthGeo, earthMat)
     scene.add(earthMesh)
 
+    // Capa realista de dispersión atmosférica Rayleigh + sistemas sinópticos de nubes 3D (activa en reentrada orbital)
+    const reentryGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.011, 72, 72)
+    const reentryMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uReentry: { value: 0.0 },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: `
+        varying vec3 vSpherePos;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vSpherePos = normalize(position);
+          vNormalView = normalize(normalMatrix * normal);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mvPos.xyz;
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uReentry;
+        uniform float uTime;
+        varying vec3 vSpherePos;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float valueNoise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0.0, 0.0, 0.0)), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+                mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+                mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+            f.z
+          );
+        }
+
+        float cloudFbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.52;
+          for (int i = 0; i < 5; i++) {
+            v += a * valueNoise3(p);
+            p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          if (uReentry <= 0.002) discard;
+
+          vec3 n = normalize(vNormalView);
+          vec3 v = normalize(vViewPos);
+          float ndv = clamp(dot(n, v), 0.0, 1.0);
+          float limb = pow(1.0 - ndv, 1.85);
+
+          // Dispersión de Rayleigh vista desde órbita baja (azul oceánico -> celeste -> limbo luminoso tipo ISS)
+          vec3 deepAtmo = vec3(0.05, 0.21, 0.47);
+          vec3 midSky = vec3(0.19, 0.51, 0.89);
+          vec3 horizonGlow = vec3(0.75, 0.91, 1.0);
+          vec3 rayleigh = mix(deepAtmo, midSky, smoothstep(0.0, 0.64, limb));
+          rayleigh = mix(rayleigh, horizonGlow, smoothstep(0.50, 1.0, limb));
+
+          // Sistemas frontales de nubes 3D con domain-warping sin costuras sobre la esfera
+          vec3 q = vSpherePos * 4.6 + vec3(uTime * 0.008, -uTime * 0.004, 0.0);
+          float warp = cloudFbm(q * 0.85);
+          float f = cloudFbm(q + vec3(warp * 1.18));
+          float detail = cloudFbm(vSpherePos * 16.5 - vec3(warp * 0.6));
+          float cloudShape = f * 0.75 + detail * 0.25;
+          float cloudMask = smoothstep(0.46, 0.71, cloudShape);
+
+          vec3 sunView = normalize(vec3(0.42, 0.52, 0.74));
+          float sunLit = clamp(dot(n, sunView) * 0.5 + 0.52, 0.28, 1.0);
+          vec3 cloudShadow = vec3(0.58, 0.71, 0.86);
+          vec3 cloudTop = vec3(0.98, 0.99, 1.0);
+          vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.48, 0.78, cloudShape) * sunLit);
+
+          float atmoAlpha = uReentry * mix(0.52, 0.95, limb);
+          float cloudAlpha = uReentry * cloudMask * 0.86;
+          float outAlpha = clamp(atmoAlpha + cloudAlpha * (1.0 - atmoAlpha * 0.32), 0.0, 0.97);
+          vec3 outCol = mix(rayleigh, cloudCol, clamp(cloudMask * 0.88, 0.0, 1.0));
+
+          gl_FragColor = vec4(outCol, outAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+    })
+    const reentryMesh = new THREE.Mesh(reentryGeo, reentryMat)
+    scene.add(reentryMesh)
+    reentryMatRef.current = reentryMat
+
     // Fresnel atmospheric glow (dynamic during orbital reentry)
-    const atmosGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.075, 64, 64)
+    const atmosGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.078, 64, 64)
     const atmosMat = new THREE.ShaderMaterial({
       uniforms: {
         glowColor: { value: new THREE.Color(0xc5a059) },
@@ -472,8 +596,8 @@ export default function WorldGlobe3D({
         uniform float glowIntensity;
         varying vec3 vNormal;
         void main() {
-          float intensity = pow(max(0.0, 0.64 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.9);
-          gl_FragColor = vec4(glowColor, clamp(intensity * glowIntensity, 0.0, 0.88));
+          float intensity = pow(max(0.0, 0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.8);
+          gl_FragColor = vec4(glowColor, clamp(intensity * glowIntensity, 0.0, 0.92));
         }
       `,
       side: THREE.BackSide,
@@ -491,7 +615,7 @@ export default function WorldGlobe3D({
     pinsGroupRef.current = pinsGroup
 
     const disposables: Array<{ dispose: () => void }> = [
-      starGeo, starMat, earthGeo, earthMat, atmosGeo, atmosMat, earthTexture,
+      starGeo, starMat, earthGeo, earthMat, reentryGeo, reentryMat, atmosGeo, atmosMat, earthTexture,
     ]
 
     // Shared geometries for beacon & pins
@@ -649,11 +773,16 @@ export default function WorldGlobe3D({
     const identityQuat = new THREE.Quaternion()
     const stepQuat = new THREE.Quaternion()
     const diveCurrentDir = new THREE.Vector3()
+    const diveLookAt = new THREE.Vector3()
     const goldColor = new THREE.Color(0xc5a059)
-    const skyBlueColor = new THREE.Color(0x4ea8ff)
-    const cyanAtmoColor = new THREE.Color(0xbde6ff)
+    const skyBlueColor = new THREE.Color(0x3a98ff)
+    const cyanAtmoColor = new THREE.Color(0xb6e3ff)
     const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
     const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+    const smoothstep = (e0: number, e1: number, x: number) => {
+      const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)))
+      return k * k * (3 - 2 * k)
+    }
 
     // Animation loop
     let animId = 0
@@ -661,6 +790,7 @@ export default function WorldGlobe3D({
     const animate = () => {
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
+      reentryMat.uniforms.uTime.value = t
 
       // Pulsing Sierra Minera ring
       if (pulseRingRef.current && pulseRingMatRef.current) {
@@ -674,30 +804,50 @@ export default function WorldGlobe3D({
         const now = performance.now()
         const progress = Math.min(1, (now - dive.startMs) / dive.durationMs)
 
-        // Rotación suave y continua que se alinea sobre la mina mientras nos acercamos
-        const rotT = Math.min(1, progress / 0.56)
+        // Rotación suave + arco de planeo orbital oblicuo para ver la curvatura luminosa de la Tierra
+        const rotT = Math.min(1, progress / 0.62)
         const rotEased = easeOutCubic(rotT)
         diveQuat.setFromUnitVectors(dive.startDir, dive.endDir)
         stepQuat.slerpQuaternions(identityQuat, diveQuat, rotEased)
         diveCurrentDir.copy(dive.startDir).applyQuaternion(stepQuat).normalize()
 
-        // Acercamiento exponencial continuo (velocidad óptica uniforme estilo Google Earth)
-        const zoomEased = easeInOutCubic(progress)
-        const radius = dive.startRadius * Math.pow(1.045 / dive.startRadius, zoomEased)
-        camera.position.copy(diveCurrentDir.multiplyScalar(radius))
-        camera.lookAt(0, 0, 0)
+        const extraArc =
+          Math.sin(Math.min(1, progress / 0.84) * Math.PI) *
+          0.22 *
+          (1 - Math.min(1, dive.startAngle / 0.85))
+        if (extraArc > 0.0001) {
+          diveCurrentDir.addScaledVector(dive.approachTangent, extraArc).normalize()
+        }
 
-        // Apertura suave de FOV y resplandor atmosférico vivo (oro -> azul cielo -> cian)
-        camera.fov = dive.startFov + (56 - dive.startFov) * zoomEased
+        // Descenso exponencial continuo hasta baja órbita sobre la capa de nubes 3D (r = 1.024)
+        const zoomEased = easeInOutCubic(progress)
+        const radius = dive.startRadius * Math.pow(1.024 / dive.startRadius, zoomEased)
+        camera.position.copy(diveCurrentDir).multiplyScalar(radius)
+
+        // La mirada enfoca oblicuamente hacia la mina mostrando el horizonte azul y converge a nadir vertical al entrar en las nubes
+        const lookBlend = Math.sin(Math.min(1, progress / 0.86) * Math.PI * 0.5)
+        diveLookAt.copy(dive.endDir).multiplyScalar(0.82 * lookBlend)
+        camera.lookAt(diveLookAt)
+
+        camera.fov = dive.startFov + (58 - dive.startFov) * zoomEased
         camera.updateProjectionMatrix()
 
-        atmosMat.uniforms.glowIntensity.value = 1.0 + Math.pow(Math.sin(Math.min(1, progress) * Math.PI * 0.9), 0.72) * 2.2
-        if (progress < 0.55) {
-          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, progress / 0.55)
-        } else {
-          atmosMat.uniforms.glowColor.value.copy(skyBlueColor).lerp(cyanAtmoColor, (progress - 0.55) / 0.45)
+        // Activar progresivamente atmósfera Rayleigh + sistemas reales de nubes 3D y retraer pines 3D
+        reentryMat.uniforms.uReentry.value = smoothstep(0.06, 0.72, progress)
+        const pinRetract = smoothstep(0.30, 0.68, progress)
+        pinsGroup.scale.setScalar(1 - 0.095 * pinRetract)
+        if (pulseRingMatRef.current) {
+          pulseRingMatRef.current.opacity *= 1 - pinRetract
         }
-        stars.scale.setScalar(1.0 + zoomEased * 0.1)
+
+        atmosMat.uniforms.glowIntensity.value =
+          1.0 + Math.pow(Math.sin(Math.min(1, progress) * Math.PI * 0.9), 0.7) * 2.4
+        if (progress < 0.45) {
+          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, progress / 0.45)
+        } else {
+          atmosMat.uniforms.glowColor.value.copy(skyBlueColor).lerp(cyanAtmoColor, (progress - 0.45) / 0.55)
+        }
+        stars.scale.setScalar(1.0 + zoomEased * 0.12)
 
         if (progress >= 0.86 && !dive.peaked) {
           dive.peaked = true
@@ -770,6 +920,7 @@ export default function WorldGlobe3D({
       pulseRingRef.current = null
       pulseRingMatRef.current = null
       atmosMatRef.current = null
+      reentryMatRef.current = null
       starsRef.current = null
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)

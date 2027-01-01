@@ -489,7 +489,7 @@ export default function MapAtlasClient({
     clearDiveTimer()
     const targetMode: 'world' | 'la-union' = isSierraMineraMine(mine) ? 'la-union' : 'world'
     const finalZoom = targetMode === 'la-union' ? 15 : 13
-    const initialZoom = targetMode === 'la-union' ? 11 : 8
+    const initialZoom = targetMode === 'la-union' ? 13 : 11
     // Cerrar inmediatamente la pestaña/sheet de información para no tapar el descenso
     setSelectedOrphanId(null)
     setSelectedMineId(null)
@@ -575,7 +575,7 @@ export default function MapAtlasClient({
       mine: null,
       lat,
       lng,
-      initialZoom: 9,
+      initialZoom: 11,
       finalZoom: 13,
       targetMode: 'la-union',
       startedAt: performance.now(),
