@@ -369,7 +369,7 @@ export default function WorldGlobe3D({
     active: false,
     id: '',
     startMs: 0,
-    durationMs: 3900,
+    durationMs: 4100,
     startDir: new THREE.Vector3(0, 0, 1),
     endDir: new THREE.Vector3(0, 0, 1),
     approachTangent: new THREE.Vector3(0, -1, 0),
@@ -440,7 +440,7 @@ export default function WorldGlobe3D({
       id: target.id,
       // 0 arranca el reloj en el primer frame realmente pintado (evita saltos en móvil tras montar WebGL)
       startMs: 0,
-      durationMs: 3900,
+      durationMs: 4100,
       startDir,
       endDir,
       approachTangent,
@@ -1064,9 +1064,9 @@ export default function WorldGlobe3D({
           diveCurrentDir.addScaledVector(dive.approachTangent, extraArc).normalize()
         }
 
-        // Fase 2: caída orbital acelerada en dos etapas (crucero alto -> picado gravitacional hacia la atmósfera)
-        const plunge = smoothstep(0.04, 0.90, progress)
-        const zoomEased = Math.pow(plunge, 1.48)
+        // Fase 2: caída clara desde el espacio hacia el planeta antes de entrar en el mar de nubes
+        const plunge = smoothstep(0.0, 0.90, progress)
+        const zoomEased = Math.pow(plunge, 1.24)
         const radius = dive.startRadius * Math.pow(1.016 / dive.startRadius, zoomEased)
         camera.position.copy(diveCurrentDir).multiplyScalar(radius)
 
@@ -1090,10 +1090,10 @@ export default function WorldGlobe3D({
         camera.fov = dive.startFov + 11.5 * fovRush
         camera.updateProjectionMatrix()
 
-        // Nubes planetarias 3D más tempranas y duraderas durante el acercamiento orbital
-        reentryMat.uniforms.uReentry.value = smoothstep(0.14, 0.68, progress)
-        vectorFade = 1 - smoothstep(0.45, 0.80, progress)
-        const pinRetract = smoothstep(0.46, 0.78, progress)
+        // Nubes planetarias 3D retrasadas para ver primero la caída clara hacia el planeta
+        reentryMat.uniforms.uReentry.value = smoothstep(0.46, 0.82, progress)
+        vectorFade = 1 - smoothstep(0.52, 0.82, progress)
+        const pinRetract = smoothstep(0.52, 0.82, progress)
         effectivePinScale = basePinScale * (1 - 0.85 * pinRetract)
         pinsGroup.scale.setScalar(1)
         if (pulseRingRef.current && pulseRingMatRef.current) {
@@ -1101,7 +1101,7 @@ export default function WorldGlobe3D({
           pulseRingMatRef.current.opacity = (0.85 - 0.5 * (0.5 + 0.5 * Math.sin(t * 2.6))) * (1 - pinRetract)
         }
 
-        const rimT = smoothstep(0.20, 0.90, progress)
+        const rimT = smoothstep(0.24, 0.90, progress)
         atmosMat.uniforms.glowIntensity.value =
           1.0 + Math.pow(Math.sin(rimT * Math.PI * 0.92), 0.75) * 2.4
         if (rimT < 0.45) {
