@@ -415,6 +415,7 @@ export default function WorldGlobe3D({
     }
 
     if (!cam) return
+    if (diveStateRef.current.id === target.id) return
     setHoverInfo(null)
     cameraTargetRef.current.active = false
     if (controls) {

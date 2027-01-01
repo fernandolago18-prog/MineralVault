@@ -708,6 +708,23 @@ export default function MapAtlasClient({
     }
   }, [clearDiveTimer, handleDivePeak, viewMode])
 
+  const orbitalDiveId = orbitalDive?.id ?? null
+  const orbitalDiveLat = orbitalDive?.lat ?? null
+  const orbitalDiveLng = orbitalDive?.lng ?? null
+  const orbitalDiveStartedAt = orbitalDive?.startedAt ?? null
+
+  const globeDiveTarget = useMemo(() => {
+    if (!orbitalDiveId || orbitalDiveLat == null || orbitalDiveLng == null || orbitalDiveStartedAt == null) {
+      return null
+    }
+    return {
+      lat: orbitalDiveLat,
+      lng: orbitalDiveLng,
+      id: orbitalDiveId,
+      startedAt: orbitalDiveStartedAt,
+    }
+  }, [orbitalDiveId, orbitalDiveLat, orbitalDiveLng, orbitalDiveStartedAt])
+
   const handleDiveComplete = useCallback(() => {
     handleDivePeak()
   }, [handleDivePeak])
@@ -1233,16 +1250,7 @@ export default function MapAtlasClient({
                 pins={globePins}
                 activeContinent={activeContinent}
                 selectedMineId={selectedMineId}
-                diveTarget={
-                  orbitalDive
-                    ? {
-                        lat: orbitalDive.lat,
-                        lng: orbitalDive.lng,
-                        id: orbitalDive.id,
-                        startedAt: orbitalDive.startedAt,
-                      }
-                    : null
-                }
+                diveTarget={globeDiveTarget}
                 diveClockRef={diveClockRef}
                 onDivePeak={handleDivePeak}
                 onDiveComplete={handleDiveComplete}
