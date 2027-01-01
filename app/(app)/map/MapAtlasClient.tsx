@@ -173,8 +173,9 @@ export default function MapAtlasClient({
   const [searchQuery, setSearchQuery] = useState('')
   const [onlyWithSpecimens, setOnlyWithSpecimens] = useState(false)
   const [selectedMineId, setSelectedMineId] = useState<string | null>(initialMineParam)
+  const [highlightedMineId, setHighlightedMineId] = useState<string | null>(initialMineParam)
   const [selectedOrphanId, setSelectedOrphanId] = useState<string | null>(null)
-  const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number; zoom?: number } | null>(() => {
+  const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number; zoom?: number; duration?: number } | null>(() => {
     const lat = paramLat ? parseFloat(paramLat) : NaN
     const lng = paramLng ? parseFloat(paramLng) : NaN
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
@@ -433,6 +434,9 @@ export default function MapAtlasClient({
     clearDiveTimer()
     setViewMode(targetMode)
     setBaseLayer('satellite')
+    setHighlightedMineId(mine.id)
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
+    setSelectedMineId(isMobile ? null : mine.id)
     setFocusCoords({
       lat: mine.latitude,
       lng: mine.longitude,
@@ -444,8 +448,10 @@ export default function MapAtlasClient({
   const startOrbitalDive = useCallback((mine: Mine) => {
     clearDiveTimer()
     const targetMode: 'world' | 'la-union' = isSierraMineraMine(mine) ? 'la-union' : 'world'
+    // Cerrar inmediatamente la pestaña/sheet de información para no tapar el descenso
     setSelectedOrphanId(null)
-    setSelectedMineId(mine.id)
+    setSelectedMineId(null)
+    setHighlightedMineId(mine.id)
     setPickForNewMine(false)
     setBaseLayer('satellite')
 
@@ -492,22 +498,30 @@ export default function MapAtlasClient({
     })
   }, [])
 
-  const handleDiveComplete = useCallback(() => {
+  const handleDivePeak = useCallback(() => {
     const current = orbitalDiveRef.current
     if (!current || current.fadingGlobe) return
-    setOrbitalDive(prev => (prev ? { ...prev, phase: 'arrival', progress: 1, altitudeKm: 12, fadingGlobe: true } : null))
+    setOrbitalDive(prev => (prev ? { ...prev, phase: 'arrival', progress: Math.max(prev.progress, 0.72), fadingGlobe: true } : null))
     setFocusCoords({
       lat: current.mine.latitude,
       lng: current.mine.longitude,
       zoom: current.targetMode === 'la-union' ? 15 : 13,
+      duration: 1.35,
     })
     clearDiveTimer()
     diveFinishTimerRef.current = setTimeout(() => {
       setViewMode(current.targetMode)
+      setHighlightedMineId(current.mine.id)
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
+      setSelectedMineId(isMobile ? null : current.mine.id)
       setOrbitalDive(null)
       diveFinishTimerRef.current = null
-    }, 520)
+    }, 760)
   }, [clearDiveTimer])
+
+  const handleDiveComplete = useCallback(() => {
+    handleDivePeak()
+  }, [handleDivePeak])
 
   const handleSelectView = (next: ViewMode) => {
     clearDiveTimer()
@@ -529,6 +543,7 @@ export default function MapAtlasClient({
     }
     setSelectedOrphanId(null)
     setSelectedMineId(mine.id)
+    setHighlightedMineId(mine.id)
     if (shouldFocus) {
       setFocusCoords({ lat: mine.latitude, lng: mine.longitude, zoom: isSierraMineraMine(mine) ? 15 : 8 })
     }
@@ -953,7 +968,7 @@ export default function MapAtlasClient({
 
       {/* Main split workspace: Map viewport + Inspector sidebar */}
       <div className="map-workspace">
-        <div className="map-viewport-card">
+        <div className={`map-viewport-card ${orbitalDive ? 'is-orbital-diving' : ''}`}>
           {viewMode === 'globe' ? (
             <>
               {orbitalDive && (
@@ -969,7 +984,7 @@ export default function MapAtlasClient({
                     initialView={{
                       lat: orbitalDive.mine.latitude,
                       lng: orbitalDive.mine.longitude,
-                      zoom: orbitalDive.targetMode === 'la-union' ? 11 : 8,
+                      zoom: orbitalDive.targetMode === 'la-union' ? 10 : 7,
                     }}
                     focusCoords={orbitalDive.fadingGlobe ? focusCoords : null}
                     laUnionLayers={laUnionLayers}
@@ -992,6 +1007,7 @@ export default function MapAtlasClient({
                       : null
                   }
                   onDiveProgress={handleDiveProgress}
+                  onDivePeak={handleDivePeak}
                   onDiveComplete={handleDiveComplete}
                   onSelectContinent={setActiveContinent}
                   onSelectPin={pin => {
@@ -1009,9 +1025,7 @@ export default function MapAtlasClient({
               {orbitalDive && (
                 <OrbitalDescentOverlay
                   mine={orbitalDive.mine}
-                  phase={orbitalDive.phase}
                   progress={orbitalDive.progress}
-                  altitudeKm={orbitalDive.altitudeKm}
                   fadingGlobe={orbitalDive.fadingGlobe}
                   onSkip={() => finishOrbitalDiveNow(orbitalDive.mine, orbitalDive.targetMode)}
                 />
@@ -1024,7 +1038,7 @@ export default function MapAtlasClient({
               markers={mapMarkers}
               activeContinent={activeContinent}
               activeSector={activeSector}
-              selectedId={selectedMineId ?? (selectedOrphanId ? `orphan-${selectedOrphanId}` : null)}
+              selectedId={selectedMineId ?? highlightedMineId ?? (selectedOrphanId ? `orphan-${selectedOrphanId}` : null)}
               initialView={
                 focusCoords
                   ? {

@@ -45,7 +45,7 @@ interface InteractiveLeafletMapProps {
   activeSector?: string
   selectedId?: string | null
   initialView?: { lat: number; lng: number; zoom: number } | null
-  focusCoords?: { lat: number; lng: number; zoom?: number } | null
+  focusCoords?: { lat: number; lng: number; zoom?: number; duration?: number } | null
   pickMode?: boolean
   pickedCoords?: { lat: number; lng: number } | null
   laUnionLayers?: LaUnionLayersConfig
@@ -355,7 +355,8 @@ export default function InteractiveLeafletMap({
     const map = mapRef.current
     if (!map || !focusCoords) return
     map.flyTo([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? (mode === 'la-union' ? 15 : 8), {
-      duration: 0.85,
+      duration: focusCoords.duration ?? 0.85,
+      easeLinearity: 0.25,
     })
   }, [focusCoords, mode])
 
