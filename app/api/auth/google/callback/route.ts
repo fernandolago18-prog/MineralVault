@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { exchangeCodeForTokens }     from '@/lib/google/auth'
+import { encryptToken }              from '@/lib/security/crypto'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,14 +79,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       throw new Error(`Failed to save Google connection status: ${updateError.message}`)
     }
 
-    // — Guardar refresh_token de forma segura en user_google_tokens usando admin client —
+    // — Guardar refresh_token cifrado (AES-256-GCM) en user_google_tokens —
     if (tokens.refresh_token) {
       const adminSupabase = createAdminClient()
+      const encryptedRefreshToken = encryptToken(tokens.refresh_token)
       const { error: tokenError } = await (adminSupabase
         .from('user_google_tokens') as any)
         .upsert({
           user_id: user.id,
-          refresh_token: tokens.refresh_token,
+          refresh_token: encryptedRefreshToken,
           updated_at: new Date().toISOString(),
         })
 

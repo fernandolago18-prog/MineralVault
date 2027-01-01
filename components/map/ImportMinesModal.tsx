@@ -27,8 +27,15 @@ export default function ImportMinesModal({
 
   if (!isOpen) return null
 
+  const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024 // 2 MB
+
   const processFile = async (file: File) => {
     setFilename(file.name)
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setDrafts([])
+      setErrors(['El archivo supera el límite máximo permitido de 2 MB.'])
+      return
+    }
     try {
       const text = await file.text()
       const result = parseMinesFile(text, file.name)

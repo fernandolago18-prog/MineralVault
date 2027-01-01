@@ -9,9 +9,7 @@ export async function GET(request: Request) {
 
   if (error) {
     console.error('[Recovery Callback Error]:', error, errorDescription)
-    return NextResponse.redirect(
-      `${origin}/auth/login?error=${encodeURIComponent(errorDescription ?? error)}`
-    )
+    return NextResponse.redirect(new URL('/auth/login?error=recovery_failed', origin))
   }
 
   if (code) {
@@ -20,10 +18,10 @@ export async function GET(request: Request) {
 
     if (exchangeError) {
       console.error('[Code Exchange Error]:', exchangeError.message)
-      return NextResponse.redirect(`${origin}/auth/login?error=Enlace+inválido+o+expirado`)
+      return NextResponse.redirect(new URL('/auth/login?error=invalid_link', origin))
     }
   }
 
   // Redirigir siempre a la página de actualización de contraseña
-  return NextResponse.redirect(`${origin}/auth/update-password`)
+  return NextResponse.redirect(new URL('/auth/update-password', origin))
 }

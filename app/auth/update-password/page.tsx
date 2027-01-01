@@ -58,8 +58,8 @@ export default function UpdatePasswordPage() {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.')
+    if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('La contraseña debe tener al menos 10 caracteres e incluir letras y números.')
       return
     }
 
@@ -175,7 +175,7 @@ export default function UpdatePasswordPage() {
                   id="new-password"
                   type="password"
                   className="input"
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 10 caracteres (letras y números)"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
@@ -205,7 +205,7 @@ export default function UpdatePasswordPage() {
                 type="submit"
                 className="btn btn-primary btn-lg"
                 style={{ marginTop: '0.5rem', width: '100%', fontSize: '0.85rem' }}
-                disabled={loading}
+                disabled={!hasSession || loading}
               >
                 {loading ? (
                   <><span className="spinner" style={{ width: 14, height: 14 }} /> Guardando...</>

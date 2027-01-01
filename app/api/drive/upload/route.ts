@@ -28,12 +28,22 @@ import {
   makeFilePublic,
   buildThumbnailUrl,
 } from '@/lib/google/drive'
+import { decryptToken, encryptToken, hasEncryptionKey } from '@/lib/security/crypto'
+import {
+  checkRateLimit,
+  detectImageMimeFromBytes,
+  isValidDriveFileId,
+  isValidUuid,
+  verifySameOrigin,
+} from '@/lib/security/validation'
 
 export const dynamic = 'force-dynamic'
 
 // Límites
 const MAX_FILE_SIZE_MB = 10
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
+const MAX_CAPTION_LENGTH = 500
+const MAX_FILENAME_LENGTH = 255
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -44,6 +54,10 @@ const ALLOWED_MIME_TYPES = new Set([
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
+    }
+
     // ── 1. Verificar sesión ──────────────────────────────────────────────────
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -52,41 +66,70 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
+    const limit = checkRateLimit(`upload:${user.id}`, 30, 60_000)
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Has alcanzado el límite temporal de subidas. Espera un momento.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+      )
+    }
+
     // ── 2. Parsear FormData ──────────────────────────────────────────────────
     const formData     = await req.formData()
     const file         = formData.get('file')         as File | null
     const collectionId = formData.get('collectionId') as string | null
-    const mineralName  = formData.get('mineralName')  as string | null
+    const mineralNameInput = formData.get('mineralName') as string | null
     const caption      = formData.get('caption')      as string | null
 
-    if (!file || !collectionId || !mineralName) {
+    if (!file || !collectionId) {
       return NextResponse.json(
-        { error: 'Faltan parámetros: file, collectionId, mineralName' },
+        { error: 'Faltan parámetros obligatorios: file, collectionId' },
         { status: 400 },
       )
     }
 
-    // ── 3. Validar archivo ───────────────────────────────────────────────────
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    if (!isValidUuid(collectionId)) {
       return NextResponse.json(
-        { error: `Tipo de archivo no permitido: ${file.type}. Usa JPEG, PNG, WebP o HEIC.` },
+        { error: 'Identificador de ejemplar inválido' },
         { status: 400 },
       )
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
+    // ── 3. Validar tamaño y firma binaria real del archivo ───────────────────
+    if (file.type && !ALLOWED_MIME_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: `El archivo supera el límite de ${MAX_FILE_SIZE_MB} MB.` },
+        { error: 'Tipo de archivo no permitido. Usa JPEG, PNG, WebP o HEIC.' },
         { status: 400 },
       )
     }
 
-    // ── 4. Verificar que el collectionItem pertenece al usuario ──────────────
-    // (La política RLS lo haría igualmente, pero verificamos explícitamente
-    //  para devolver un error más descriptivo al cliente.)
+    if (file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: `El archivo debe ser válido y no superar ${MAX_FILE_SIZE_MB} MB.` },
+        { status: 400 },
+      )
+    }
+
+    const fileBuffer = await file.arrayBuffer()
+    if (fileBuffer.byteLength <= 0 || fileBuffer.byteLength > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: `El archivo debe ser válido y no superar ${MAX_FILE_SIZE_MB} MB.` },
+        { status: 400 },
+      )
+    }
+
+    const detectedMime = detectImageMimeFromBytes(fileBuffer)
+    if (!detectedMime) {
+      return NextResponse.json(
+        { error: 'El archivo no corresponde a una imagen válida (JPEG, PNG, WebP o HEIC).' },
+        { status: 400 },
+      )
+    }
+
+    // ── 4. Verificar propiedad del collectionItem y obtener mineral real ─────
     const { data: collectionItem, error: collectionError } = await (supabase
       .from('user_collection') as any)
-      .select('id, user_id, primary_photo_url')
+      .select('id, user_id, primary_photo_url, mineral:mineral_id(name)')
       .eq('id', collectionId)
       .eq('user_id', user.id)
       .single()
@@ -97,6 +140,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         { status: 403 },
       )
     }
+
+    const resolvedMineralName: string =
+      (collectionItem.mineral?.name && String(collectionItem.mineral.name).trim()) ||
+      (mineralNameInput?.trim().slice(0, 100) || 'Specimen')
 
     // ── 5. Obtener refresh_token del usuario ─────────────────────────────────
     const { data: profile, error: profileError } = await (supabase
@@ -126,10 +173,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       )
     }
 
+    const { token: refreshToken, wasPlaintext } = decryptToken(tokenData.refresh_token)
+
+    // Migración progresiva: re-cifrar tokens antiguos en texto plano al usarse
+    if (wasPlaintext && hasEncryptionKey()) {
+      try {
+        await (adminSupabase.from('user_google_tokens') as any)
+          .update({
+            refresh_token: encryptToken(refreshToken),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', user.id)
+      } catch (reEncryptErr) {
+        console.warn('[Drive Upload] No se pudo re-cifrar refresh_token legacy:', reEncryptErr)
+      }
+    }
+
     // ── 6. Obtener access_token fresco ───────────────────────────────────────
     let accessToken: string
     try {
-      accessToken = await refreshAccessToken(tokenData.refresh_token)
+      accessToken = await refreshAccessToken(refreshToken)
     } catch (tokenErr) {
       const msg = tokenErr instanceof Error ? tokenErr.message : String(tokenErr)
       if (msg.includes('invalid_grant')) {
@@ -157,19 +220,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     // ── 7. Buscar / crear estructura de carpetas en Drive ────────────────────
     const rootFolderId    = await getOrCreateRootFolder(accessToken)
-    const mineralFolderId = await getOrCreateMineralFolder(accessToken, rootFolderId, mineralName)
+    const mineralFolderId = await getOrCreateMineralFolder(accessToken, rootFolderId, resolvedMineralName)
 
     // ── 8. Subir archivo a Drive ─────────────────────────────────────────────
-    const fileBuffer = await file.arrayBuffer()
-    const filename   = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+    const safeOriginalName = (file.name || 'image.jpg').slice(0, MAX_FILENAME_LENGTH)
+    const driveFilename    = `${Date.now()}_${safeOriginalName.replace(/[^a-zA-Z0-9._-]/g, '_')}`
 
     const driveFile = await uploadFileToDrive(
       accessToken,
       mineralFolderId,
       fileBuffer,
-      file.type,
-      filename,
+      detectedMime,
+      driveFilename,
     )
+
+    if (!isValidDriveFileId(driveFile.id)) {
+      throw new Error('Google Drive devolvió un ID de archivo inesperado')
+    }
 
     // Hacer el archivo público para lectura (requerido para los thumbnails e imágenes)
     try {
@@ -179,18 +246,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     // ── 9. Contar fotos existentes (¿es la primera?) ─────────────────────────
-    const { count: existingPhotosCount } = await (supabase
+    const { count: existingPhotosCount } = await (adminSupabase
       .from('specimen_photos') as any)
       .select('id', { count: 'exact', head: true })
       .eq('collection_id', collectionId)
+      .eq('user_id', user.id)
 
     const isPrimary = (existingPhotosCount ?? 0) === 0
 
-    // ── 10. Insertar registro en specimen_photos ──────────────────────────────
+    // ── 10. Insertar registro en specimen_photos vía adminSupabase ───────────
     const thumbUrl = buildThumbnailUrl(driveFile.id)
-    const viewUrl  = driveFile.webViewLink ?? `https://drive.google.com/file/d/${driveFile.id}/view`
+    const viewUrl  = driveFile.webViewLink && driveFile.webViewLink.startsWith('https://')
+      ? driveFile.webViewLink
+      : `https://drive.google.com/file/d/${driveFile.id}/view`
 
-    const { data: photo, error: photoInsertError } = await (supabase
+    const { data: photo, error: photoInsertError } = await (adminSupabase
       .from('specimen_photos') as any)
       .insert({
         collection_id:  collectionId,
@@ -198,8 +268,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         drive_file_id:  driveFile.id,
         drive_view_url: viewUrl,
         drive_thumb_url: thumbUrl,
-        filename:       file.name,
-        caption:        caption?.trim() || null,
+        filename:       safeOriginalName,
+        caption:        caption?.trim().slice(0, MAX_CAPTION_LENGTH) || null,
         is_primary:     isPrimary,
       })
       .select()
@@ -222,7 +292,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   } catch (err) {
     console.error('[Drive Upload Error]:', err)
-    const message = err instanceof Error ? err.message : 'Error desconocido'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Error interno al subir la imagen' }, { status: 500 })
   }
 }

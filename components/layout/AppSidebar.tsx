@@ -31,6 +31,10 @@ export default function AppSidebar({ userId, displayName, driveConnected, isOpen
     setSigningOut(true)
     try {
       await supabase.auth.signOut()
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const keys = await caches.keys()
+        await Promise.all(keys.map(k => caches.delete(k)))
+      }
       router.push('/auth/login')
       router.refresh()
     } catch (err) {

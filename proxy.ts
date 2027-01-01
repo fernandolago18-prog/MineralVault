@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Rutas que requieren autenticación
-  const protectedPaths = ['/catalog', '/collection', '/mineral', '/settings']
+  const protectedPaths = ['/catalog', '/collection', '/mineral', '/map', '/settings']
   const isProtected = protectedPaths.some(path => pathname.startsWith(path))
 
   // Rutas de auth

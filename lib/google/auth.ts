@@ -105,3 +105,25 @@ export async function refreshAccessToken(
   }
   return data.access_token
 }
+
+// ─── Revocación de token ──────────────────────────────────────────────────────
+
+/**
+ * Revoca un refresh_token o access_token ante Google OAuth 2.0.
+ * Si el token ya estaba revocado o expirado, registra advertencia sin fallar.
+ */
+export async function revokeGoogleToken(token: string): Promise<void> {
+  try {
+    const res = await fetch('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token }),
+    })
+    if (!res.ok) {
+      const errorText = await res.text()
+      console.warn(`[Google Revoke] Respuesta no OK (${res.status}):`, errorText)
+    }
+  } catch (err) {
+    console.warn('[Google Revoke] Error al revocar token:', err)
+  }
+}

@@ -3,17 +3,27 @@
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getSafeRedirectPath } from '@/lib/security/validation'
+
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  auth_callback_failed: 'No se pudo completar la autenticación. Inténtalo de nuevo.',
+  recovery_failed: 'No se pudo verificar el enlace de recuperación.',
+  invalid_link: 'El enlace es inválido o ha expirado.',
+  session_expired: 'Tu sesión ha expirado. Vuelve a iniciar sesión.',
+}
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirectTo') ?? '/catalog'
+  const redirectTo = getSafeRedirectPath(searchParams.get('redirectTo'), '/catalog')
+  const rawErrorCode = searchParams.get('error')
+  const initialError = rawErrorCode ? (LOGIN_ERROR_MESSAGES[rawErrorCode] ?? null) : null
 
   const [view, setView] = useState<'login' | 'forgot_password'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(searchParams.get('error'))
+  const [error, setError] = useState<string | null>(initialError)
 
   const [resetEmail, setResetEmail] = useState('')
   const [resetLoading, setResetLoading] = useState(false)

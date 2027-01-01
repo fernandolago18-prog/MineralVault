@@ -12,17 +12,36 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { refreshAccessToken }        from '@/lib/google/auth'
 import { deleteFileFromDrive }       from '@/lib/google/drive'
+import { decryptToken }              from '@/lib/security/crypto'
+import {
+  checkRateLimit,
+  isValidDriveFileId,
+  isValidUuid,
+  verifySameOrigin,
+} from '@/lib/security/validation'
 
 export const dynamic = 'force-dynamic'
 
 export async function DELETE(req: NextRequest): Promise<NextResponse> {
   try {
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
+    }
+
     // 1. Verificar sesión
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
 
     if (authError || !user) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    }
+
+    const limit = checkRateLimit(`col-del:${user.id}`, 20, 60_000)
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Demasiadas peticiones. Espera un momento.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+      )
     }
 
     // 2. Parsear body
@@ -36,6 +55,14 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
         { error: 'Falta parámetro: collectionId o mineralId' },
         { status: 400 }
       )
+    }
+
+    if (collectionId && !isValidUuid(collectionId)) {
+      return NextResponse.json({ error: 'Parámetro collectionId inválido' }, { status: 400 })
+    }
+
+    if (mineralId && !isValidUuid(mineralId)) {
+      return NextResponse.json({ error: 'Parámetro mineralId inválido' }, { status: 400 })
     }
 
     let targetCollectionIds: string[] = []
@@ -88,12 +115,17 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
         .from('user_google_tokens') as any)
         .select('refresh_token')
         .eq('user_id', user.id)
-        .single()
+        .maybeSingle()
 
       if (tokenData?.refresh_token) {
         try {
-          const accessToken = await refreshAccessToken(tokenData.refresh_token)
+          const { token: refreshToken } = decryptToken(tokenData.refresh_token)
+          const accessToken = await refreshAccessToken(refreshToken)
           for (const photo of photos) {
+            if (!isValidDriveFileId(photo.drive_file_id)) {
+              console.warn('[Drive Bulk Delete] Saltando drive_file_id inválido')
+              continue
+            }
             try {
               await deleteFileFromDrive(accessToken, photo.drive_file_id)
             } catch (driveErr) {
@@ -121,7 +153,6 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
 
   } catch (err) {
     console.error('[Delete Specimen API Error]:', err)
-    const msg = err instanceof Error ? err.message : 'Error desconocido'
-    return NextResponse.json({ error: msg }, { status: 500 })
+    return NextResponse.json({ error: 'Error interno al eliminar los ejemplares' }, { status: 500 })
   }
 }

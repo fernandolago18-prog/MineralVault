@@ -5,9 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { CollectionItem, Mineral, SpecimenPhoto } from '@/types/database'
-import { CRYSTAL_SYSTEM_LABELS, MINERAL_CLASS_LABELS, getDriveImageUrl } from '@/types/database'
+import { CRYSTAL_SYSTEM_LABELS, MINERAL_CLASS_LABELS, getDriveImageUrl, sanitizeChemicalFormula } from '@/types/database'
 import { Star, Check, Trash2, CameraOff, X, RotateCw, MapPin } from 'lucide-react'
 import { processAndOrientImage } from '@/lib/images'
+import { getSafeHttpUrl } from '@/lib/security/validation'
 import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
 
 interface Props {
@@ -114,34 +115,22 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
   const handleRotatePhoto = async (photo: SpecimenPhoto) => {
     setRotating(photo.id)
     try {
-      const currentUrl = photo.drive_thumb_url || photo.drive_file_id || ''
-      const rotMatch = currentUrl.match(/-r(90|180|270)/)
-      const currentDeg = rotMatch ? parseInt(rotMatch[1], 10) : 0
-      const nextDeg = (currentDeg + 90) % 360
-
-      // Construir la nueva URL con el parámetro de rotación
-      const baseClean = currentUrl.replace(/-r(90|180|270)/, '')
-      const newThumbUrl = nextDeg > 0 ? `${baseClean}-r${nextDeg}` : baseClean
-
-      // 1. Actualizar en specimen_photos
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: photoErr } = await (supabase
-        .from('specimen_photos') as any)
-        .update({ drive_thumb_url: newThumbUrl })
-        .eq('id', photo.id)
-        .eq('user_id', userId)
-
-      if (photoErr) throw photoErr
-
-      // 2. Si es la foto principal, actualizar en user_collection
-      if (photo.is_primary) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (supabase
-          .from('user_collection') as any)
-          .update({ primary_photo_url: newThumbUrl })
-          .eq('id', item.id)
-          .eq('user_id', userId)
+      const res = await fetch('/api/drive/delete', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'rotate',
+          photoId: photo.id,
+          collectionId: item.id,
+        }),
+      })
+      const data = await res.json() as { success?: boolean; drive_thumb_url?: string; rotation?: number; error?: string }
+      if (!res.ok || !data.success || !data.drive_thumb_url) {
+        throw new Error(data.error ?? 'Error al rotar la foto')
       }
+
+      const newThumbUrl = data.drive_thumb_url
+      const nextDeg = data.rotation ?? 0
 
       setPhotos(prev =>
         prev.map(p => (p.id === photo.id ? { ...p, drive_thumb_url: newThumbUrl } : p))
@@ -353,7 +342,7 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
           {mineral.chemical_formula && (
             <code 
               style={{ color: 'var(--accent-cyan)', background: 'rgba(6,182,212,0.08)', padding: '0.2rem 0.6rem', borderRadius: '6px', border: '1px solid rgba(6,182,212,0.2)', fontSize: '0.9rem' }}
-              dangerouslySetInnerHTML={{ __html: mineral.chemical_formula }}
+              dangerouslySetInnerHTML={{ __html: sanitizeChemicalFormula(mineral.chemical_formula) }}
             />
           )}
         </div>
@@ -489,7 +478,12 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
                       <RotateCw size={12} className={rotating === photo.id ? 'spin' : ''} />
                     </button>
                     <button
-                      onClick={() => window.open(photo.drive_view_url, '_blank')}
+                      onClick={() => {
+                        const safeDriveUrl = getSafeHttpUrl(photo.drive_view_url)
+                        if (safeDriveUrl) {
+                          window.open(safeDriveUrl, '_blank', 'noopener,noreferrer')
+                        }
+                      }}
                       title="Ver en Drive"
                       style={{ background: 'rgba(6,182,212,0.9)', border: 'none', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', color: 'white', fontSize: '0.7rem', fontWeight: 600 }}
                     >

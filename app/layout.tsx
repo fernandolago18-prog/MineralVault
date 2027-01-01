@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import ServiceWorkerRegistrar from '@/components/layout/ServiceWorkerRegistrar'
 import './globals.css'
 
 export const viewport: Viewport = {
@@ -52,24 +53,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js').then(
-                    function(registration) {
-                      console.log('ServiceWorker registration successful with scope: ', registration.scope);
-                    },
-                    function(err) {
-                      console.log('ServiceWorker registration failed: ', err);
-                    }
-                  );
-                });
-              }
-            `,
-          }}
-        />
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   )

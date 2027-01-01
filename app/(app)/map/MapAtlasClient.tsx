@@ -33,6 +33,7 @@ import {
   getDriveImageUrl,
 } from '@/types/database'
 import { CONTINENTS_CONFIG, formatCoords, haversineKm } from '@/lib/geo/continents'
+import { getSafeHttpUrl } from '@/lib/security/validation'
 import {
   SIERRA_MINERA_COMMON_MINERALS,
   SIERRA_MINERA_DISTRICT_NAME,
@@ -1110,20 +1111,24 @@ export default function MapAtlasClient({
                 </div>
               )}
 
-              {selectedMine.external_url && (
-                <a
-                  href={selectedMine.external_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary btn-sm"
-                  style={{ width: '100%' }}
-                >
-                  <ExternalLink size={13} />{' '}
-                  {selectedMine.external_url.includes('mindat.org')
-                    ? 'Ver ficha en Mindat.org'
-                    : 'Web oficial / Referencia'}
-                </a>
-              )}
+              {(() => {
+                const safeExternalUrl = getSafeHttpUrl(selectedMine.external_url)
+                if (!safeExternalUrl) return null
+                return (
+                  <a
+                    href={safeExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-sm"
+                    style={{ width: '100%' }}
+                  >
+                    <ExternalLink size={13} />{' '}
+                    {safeExternalUrl.includes('mindat.org')
+                      ? 'Ver ficha en Mindat.org'
+                      : 'Web oficial / Referencia'}
+                  </a>
+                )
+              })()}
 
               {(selectedMine.user_id === userId || selectedMine.id.startsWith('local-')) && (
                 <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.25rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>

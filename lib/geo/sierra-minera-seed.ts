@@ -338,13 +338,21 @@ function parseCoordinateNumber(raw: unknown): number {
   return parseFloat(cleaned)
 }
 
+const MAX_IMPORT_ROWS = 500
+
+function clipText(val: unknown, maxLen: number): string | null {
+  if (val === undefined || val === null) return null
+  const s = String(val).trim()
+  return s ? s.slice(0, maxLen) : null
+}
+
 function parseMineralsList(raw: unknown): string[] {
-  if (Array.isArray(raw)) {
-    return raw.map(v => String(v).trim()).filter(Boolean)
-  }
-  const s = String(raw ?? '').trim()
-  if (!s) return []
-  return s.split(/[;,|/]+/).map(v => v.trim()).filter(Boolean)
+  const list = Array.isArray(raw)
+    ? raw.map(v => String(v).trim()).filter(Boolean)
+    : String(raw ?? '').trim()
+      ? String(raw ?? '').trim().split(/[;,|/]+/).map(v => v.trim()).filter(Boolean)
+      : []
+  return list.slice(0, 40).map(v => v.slice(0, 80))
 }
 
 function pickField(row: Record<string, unknown>, candidates: string[]): unknown {
@@ -363,7 +371,7 @@ function mapRawRowToDraft(row: Record<string, unknown>, index: number): { draft?
   const latRaw = pickField(row, ['latitude', 'latitud', 'lat', 'utm_y', 'y_utm', 'northing', 'y'])
   const lngRaw = pickField(row, ['longitude', 'longitud', 'lng', 'lon', 'long', 'utm_x', 'x_utm', 'easting', 'x'])
 
-  const name = String(nameRaw ?? '').trim()
+  const name = String(nameRaw ?? '').trim().slice(0, 200)
   if (!name) {
     return { error: `Fila ${index + 1}: falta el nombre de la mina.` }
   }
@@ -404,11 +412,11 @@ function mapRawRowToDraft(row: Record<string, unknown>, index: number): { draft?
     return { error: `Fila ${index + 1} ("${name}"): coordenadas inválidas (lat/y=${String(latRaw)}, lng/x=${String(lngRaw)}).` }
   }
 
-  const country = String(pickField(row, ['country', 'pais']) ?? 'España').trim() || 'España'
+  const country = String(pickField(row, ['country', 'pais']) ?? 'España').trim().slice(0, 150) || 'España'
   const continent = normalizeContinent(pickField(row, ['continent', 'continente']), country)
   const altRaw = pickField(row, ['altitude_m', 'altitude', 'altitud', 'cota', 'elevacion', 'elevation'])
   const altNum = altRaw !== undefined ? parseInt(String(altRaw), 10) : NaN
-  const district = String(pickField(row, ['district', 'distrito', 'area', 'sierra']) ?? SIERRA_MINERA_DISTRICT_NAME).trim()
+  const district = String(pickField(row, ['district', 'distrito', 'area', 'sierra']) ?? SIERRA_MINERA_DISTRICT_NAME).trim().slice(0, 150)
   const sector = pickField(row, ['sector', 'zone', 'zona', 'paraje', 'subzona'])
   const municipality = pickField(row, ['municipality', 'municipio', 'localidad', 'town'])
   const region = pickField(row, ['region', 'provincia', 'comunidad', 'state'])
@@ -425,26 +433,20 @@ function mapRawRowToDraft(row: Record<string, unknown>, index: number): { draft?
       name,
       latitude: Number(lat.toFixed(6)),
       longitude: Number(lng.toFixed(6)),
-      sector: sector ? String(sector).trim() : null,
+      sector: clipText(sector, 150),
       district: district || null,
-      municipality: municipality ? String(municipality).trim() : (sector ? inferMunicipality(String(sector).trim()) : null),
-      region: region ? String(region).trim() : (isFeatured ? 'Región de Murcia' : null),
+      municipality: municipality ? clipText(municipality, 150) : (sector ? inferMunicipality(String(sector).trim()) : null),
+      region: region ? clipText(region, 150) : (isFeatured ? 'Región de Murcia' : null),
       country,
       continent,
       altitude_m: Number.isFinite(altNum) ? altNum : null,
       mine_type: normalizeMineType(pickField(row, ['mine_type', 'type', 'tipo', 'clase']), name),
       status: normalizeMineStatus(pickField(row, ['status', 'estado', 'situacion']), name),
-      active_period: pickField(row, ['active_period', 'period', 'periodo', 'epoca', 'actividad'])
-        ? String(pickField(row, ['active_period', 'period', 'periodo', 'epoca', 'actividad'])).trim()
-        : null,
-      geology: pickField(row, ['geology', 'geologia', 'mineralizacion'])
-        ? String(pickField(row, ['geology', 'geologia', 'mineralizacion'])).trim()
-        : null,
-      description: descriptionRaw ? String(descriptionRaw).trim() : null,
+      active_period: clipText(pickField(row, ['active_period', 'period', 'periodo', 'epoca', 'actividad']), 100),
+      geology: clipText(pickField(row, ['geology', 'geologia', 'mineralizacion']), 1500),
+      description: clipText(descriptionRaw, 2000),
       main_minerals: parseMineralsList(pickField(row, ['main_minerals', 'minerals', 'minerales', 'especies'])),
-      access_notes: pickField(row, ['access_notes', 'access', 'acceso', 'seguridad'])
-        ? String(pickField(row, ['access_notes', 'access', 'acceso', 'seguridad'])).trim()
-        : null,
+      access_notes: clipText(pickField(row, ['access_notes', 'access', 'acceso', 'seguridad']), 1000),
       is_featured_zone: isFeatured,
       metadata,
     },
@@ -516,6 +518,13 @@ export function parseMinesFile(text: string, filename: string): ParseMinesResult
         return { mines: [], errors: ['Formato JSON no reconocido. Usa un array de objetos, { "mines": [...] } o un GeoJSON FeatureCollection.'] }
       }
 
+      if (rows.length > MAX_IMPORT_ROWS) {
+        return {
+          mines: [],
+          errors: [`El archivo contiene ${rows.length} registros. El máximo permitido por importación es ${MAX_IMPORT_ROWS}.`],
+        }
+      }
+
       rows.forEach((row, idx) => {
         if (!row || typeof row !== 'object') {
           errors.push(`Elemento ${idx + 1}: no es un objeto válido.`)
@@ -534,6 +543,13 @@ export function parseMinesFile(text: string, filename: string): ParseMinesResult
   const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0)
   if (lines.length < 2) {
     return { mines: [], errors: ['El archivo CSV debe contener al menos una fila de encabezados y una fila de datos.'] }
+  }
+
+  if (lines.length - 1 > MAX_IMPORT_ROWS) {
+    return {
+      mines: [],
+      errors: [`El archivo CSV contiene ${lines.length - 1} filas. El máximo permitido por importación es ${MAX_IMPORT_ROWS}.`],
+    }
   }
 
   const headerLine = lines[0]

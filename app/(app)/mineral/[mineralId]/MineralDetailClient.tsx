@@ -6,6 +6,7 @@ import { useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { ChevronRight, MapPin, Star, Camera } from 'lucide-react'
 import { getDriveImageUrl } from '@/lib/images'
+import { getSafeHttpUrl } from '@/lib/security/validation'
 import type { Mineral, CollectionItem, SpecimenPhoto } from '@/types/database'
 import {
   CRYSTAL_SYSTEM_LABELS,
@@ -185,7 +186,8 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
 
   const hasAnyData = hasProperties || mineral.description || mineral.chemical_formula || mineral.crystal_system
 
-  const mindatUrl = mineral.mindat_url || (mineral.mindat_id ? `https://www.mindat.org/min-${mineral.mindat_id}.html` : null)
+  const rawMindatUrl = mineral.mindat_url || (mineral.mindat_id ? `https://www.mindat.org/min-${mineral.mindat_id}.html` : null)
+  const mindatUrl = getSafeHttpUrl(rawMindatUrl)
 
   // Normalizar dureza/densidad: tratar 0 como null (dato no disponible)
   const hardnessMin = (mineral.hardness_min && mineral.hardness_min > 0) ? mineral.hardness_min : null
@@ -534,7 +536,7 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
                               <code 
                                 className="scientific-mono"
                                 style={{ fontSize: '0.625rem', color: 'var(--accent-cyan)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '0.1rem' }}
-                                dangerouslySetInnerHTML={{ __html: v.chemical_formula }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeChemicalFormula(v.chemical_formula) }}
                               />
                             )}
                           </div>

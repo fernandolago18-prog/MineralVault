@@ -1,10 +1,34 @@
-const CACHE_NAME = 'mineralvault-v1';
+const CACHE_NAME = 'mineralvault-v2';
 const ASSETS_TO_CACHE = [
-  '/',
   '/manifest.json',
 ];
 
-// Instalar Service Worker y cachear recursos básicos
+const STATIC_EXTENSIONS = /\.(?:svg|png|jpg|jpeg|webp|ico|woff2|woff|ttf)$/i;
+
+function isCacheablePublicAsset(request, url) {
+  // Nunca cachear navegaciones HTML ni payloads RSC autenticados
+  if (request.mode === 'navigate') return false;
+  if (request.headers.get('RSC') || request.headers.get('Next-Router-State-Tree')) return false;
+
+  const { pathname } = url;
+
+  if (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/auth/') ||
+    pathname.startsWith('/_next/webpack-hmr')
+  ) {
+    return false;
+  }
+
+  if (pathname === '/manifest.json' || pathname === '/favicon.ico') return true;
+  if (pathname.startsWith('/icons/')) return true;
+  if (pathname.startsWith('/_next/static/')) return true;
+  if (STATIC_EXTENSIONS.test(pathname)) return true;
+
+  return false;
+}
+
+// Instalar Service Worker y cachear únicamente recursos estáticos públicos
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -14,7 +38,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activar y limpiar caches antiguos
+// Activar y purgar cachés antiguas (incluye mineralvault-v1 con HTML cacheado)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -30,29 +54,17 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Estrategia: Network First, falling back to cache
+// Interceptar solo activos estáticos públicos (Network First)
 self.addEventListener('fetch', (event) => {
-  // Solo interceptar peticiones GET
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-
-  // Solo interceptar peticiones del mismo origen (no interceptar Supabase, Google Drive, CDNs)
   if (url.origin !== self.location.origin) return;
-
-  // Ignorar rutas de API, endpoints de autenticación y Hot Module Replacement
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/auth/') ||
-    url.pathname.startsWith('/_next/webpack-hmr')
-  ) {
-    return;
-  }
+  if (!isCacheablePublicAsset(event.request, url)) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // Si la red funciona y es una respuesta básica válida, clonar y guardar en cache
         if (response.status === 200 && response.type === 'basic') {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -61,9 +73,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => {
-        // Si la red falla, intentar buscar en cache
-        return caches.match(event.request);
-      })
+      .catch(() => caches.match(event.request))
   );
 });

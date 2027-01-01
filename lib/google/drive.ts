@@ -4,11 +4,17 @@
  * Todo se ejecuta en el servidor — el access_token nunca llega al cliente.
  */
 
+import { isValidDriveFileId } from '@/lib/security/validation'
+
 const DRIVE_API    = 'https://www.googleapis.com/drive/v3'
 const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files'
 
 /** Nombre de la carpeta raíz en el Drive del usuario */
 const ROOT_FOLDER_NAME = 'MineralVault'
+
+function escapeDriveQueryLiteral(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+}
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -82,12 +88,20 @@ export async function getOrCreateMineralFolder(
   parentFolderId: string,
   mineralName:   string,
 ): Promise<string> {
-  // Sanear el nombre para evitar caracteres inválidos en Drive
-  const safeName = mineralName.replace(/[/\\?%*:|"<>]/g, '-').slice(0, 100)
+  if (!isValidDriveFileId(parentFolderId)) {
+    throw new Error('Invalid Drive parent folder ID')
+  }
+
+  // Sanear el nombre para evitar caracteres inválidos y Drive Query Injection
+  const safeName = mineralName
+    .replace(/[/\\?%*:|"<>']/g, '-')
+    .trim()
+    .slice(0, 100) || 'Specimen'
+  const escapedName = escapeDriveQueryLiteral(safeName)
 
   const searchRes = await fetch(
     `${DRIVE_API}/files?` + new URLSearchParams({
-      q:      `name='${safeName}' and mimeType='application/vnd.google-apps.folder' and '${parentFolderId}' in parents and trashed=false`,
+      q:      `name='${escapedName}' and mimeType='application/vnd.google-apps.folder' and '${parentFolderId}' in parents and trashed=false`,
       fields: 'files(id,name)',
       spaces: 'drive',
     }),
@@ -144,13 +158,17 @@ export async function uploadFileToDrive(
   mimeType:     string,
   filename:     string,
 ): Promise<DriveFile> {
+  if (!isValidDriveFileId(folderId)) {
+    throw new Error('Invalid Drive folder ID')
+  }
+
   const metadata = JSON.stringify({
     name:    filename,
     parents: [folderId],
   })
 
-  // Construir multipart/related body manualmente
-  const boundary  = '-------MineralVaultBoundary'
+  // Construir multipart/related body con boundary aleatorio por subida
+  const boundary  = `MineralVault_${crypto.randomUUID().replace(/-/g, '')}`
   const delimiter = `\r\n--${boundary}\r\n`
   const closeDelimiter = `\r\n--${boundary}--`
 
@@ -204,7 +222,11 @@ export async function deleteFileFromDrive(
   accessToken: string,
   fileId:      string,
 ): Promise<void> {
-  const res = await fetch(`${DRIVE_API}/files/${fileId}`, {
+  if (!isValidDriveFileId(fileId)) {
+    throw new Error('Invalid Drive file ID')
+  }
+
+  const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}`, {
     method:  'DELETE',
     headers: { Authorization: `Bearer ${accessToken}` },
   })
@@ -223,7 +245,11 @@ export async function makeFilePublic(
   accessToken: string,
   fileId:      string,
 ): Promise<void> {
-  const res = await fetch(`${DRIVE_API}/files/${fileId}/permissions`, {
+  if (!isValidDriveFileId(fileId)) {
+    throw new Error('Invalid Drive file ID')
+  }
+
+  const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}/permissions`, {
     method:  'POST',
     headers: {
       Authorization:  `Bearer ${accessToken}`,
