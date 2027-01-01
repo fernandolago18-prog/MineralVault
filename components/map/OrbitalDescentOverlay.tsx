@@ -1,9 +1,8 @@
 'use client'
 
-import type { Mine } from '@/types/database'
-
 interface OrbitalDescentOverlayProps {
-  mine: Mine
+  title: string
+  subtitle: string
   progress: number
   fadingGlobe: boolean
   onSkip: () => void
@@ -15,7 +14,8 @@ interface OrbitalDescentOverlayProps {
  * que se abren directamente sobre el mapa satélite en movimiento.
  */
 export default function OrbitalDescentOverlay({
-  mine,
+  title,
+  subtitle,
   progress,
   fadingGlobe,
   onSkip,
@@ -35,8 +35,9 @@ export default function OrbitalDescentOverlay({
   const scale2 = 0.62 + cloudT * 1.85
   const scale3 = 0.52 + cloudT * 2.25
 
-  const veilPeak = fadingGlobe ? 0 : Math.pow(Math.max(0, Math.sin(Math.max(0, (progress - 0.44) / 0.48) * Math.PI)), 1.35) * 0.62
-  const locationLine = mine.sector || mine.district || mine.country
+  const veilPeak = fadingGlobe
+    ? 0
+    : Math.pow(Math.max(0, Math.sin(Math.max(0, (progress - 0.44) / 0.48) * Math.PI)), 1.35) * 0.62
 
   return (
     <div
@@ -81,8 +82,8 @@ export default function OrbitalDescentOverlay({
       {/* Etiqueta discreta minimalista */}
       <div className={`orbital-caption-pill ${fadingGlobe ? 'is-clearing' : ''}`}>
         <div style={{ minWidth: 0 }}>
-          <div className="orbital-caption-title">{mine.name}</div>
-          <div className="orbital-caption-sub">{locationLine}</div>
+          <div className="orbital-caption-title">{title}</div>
+          <div className="orbital-caption-sub">{subtitle}</div>
         </div>
         <button
           type="button"

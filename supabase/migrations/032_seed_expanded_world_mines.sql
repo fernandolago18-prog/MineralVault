@@ -1,23 +1,17 @@
 -- ============================================================
 -- Migración: 032_seed_expanded_world_mines.sql
--- Añade 48 yacimientos icónicos adicionales (China, Norteamérica,
--- Sudamérica, resto de Asia, África y Oceanía).
+-- Añade/actualiza 48 yacimientos icónicos adicionales con enlaces
+-- y coordenadas verificadas directamente contra Mindat.org API v1.
 -- Idempotente y compatible con el constraint original o con el
 -- índice parcial idx_mines_curated_slug de la migración 031.
 -- ============================================================
 
-INSERT INTO public.mines (
+WITH seed_rows (
   slug, user_id, name, alt_names, district, sector, municipality, region,
   country, country_code, continent, latitude, longitude, altitude_m,
   mine_type, status, active_period, geology, description, main_minerals,
   access_notes, external_url, metadata, is_featured_zone
-)
-SELECT
-  v.slug, v.user_id, v.name, v.alt_names, v.district, v.sector, v.municipality, v.region,
-  v.country, v.country_code, v.continent, v.latitude, v.longitude, v.altitude_m,
-  v.mine_type, v.status, v.active_period, v.geology, v.description, v.main_minerals,
-  v.access_notes, v.external_url, v.metadata, v.is_featured_zone
-FROM (VALUES
+) AS (VALUES
   (
     'mindat-cn-xianghualing', NULL::uuid,
     'Mina de Xianghualing',
@@ -25,13 +19,13 @@ FROM (VALUES
     'Xianghualing',
     NULL,
     'Linwu', 'Hunan', 'China', 'CN', 'Asia',
-    25.436944::numeric, 112.567500::numeric, NULL::integer,
+    25.466667::numeric, 112.566667::numeric, NULL::integer,
     'underground', 'active', 'Siglo XX–actualidad',
     NULL,
     'Famosísimo skarn polimetálico chino célebre por sus fluoritas verdes y cúbicas, cuarzos y minerales raros como la hsianghualita.',
     ARRAY['Fluorita', 'Cuarzo', 'Calcita', 'Casiterita', 'Esfalerita', 'Pirita']::text[],
-    NULL, 'https://www.mindat.org/loc-10288.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-157020.html',
+    '{"source":"mindat-v1","mindat_loc_id":157020,"mindat_txt":"Xianghualing Sn-polymetallic ore field, Linwu Co., Chenzhou, Hunan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -41,13 +35,13 @@ FROM (VALUES
     'Distrito de Shimen',
     NULL,
     'Shimen', 'Hunan', 'China', 'CN', 'Asia',
-    29.669722::numeric, 111.093889::numeric, NULL::integer,
+    29.573291::numeric, 111.286079::numeric, NULL::integer,
     'underground', 'historical', 'Siglo XIX–actualidad',
     NULL,
     'Mayor depósito de arsénico de Asia, legendario por sus intensos cristales rojos de rejalgar y oropimente amarillo sobre calcita.',
     ARRAY['Rejalgar', 'Oropimente', 'Calcita', 'Estibnita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-10297.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-708.html',
+    '{"source":"mindat-v1","mindat_loc_id":708,"mindat_txt":"Jiepaiyu Mine, Shimen deposit, Shimen Co., Changde, Hunan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -57,13 +51,13 @@ FROM (VALUES
     'Distrito de Wanshan',
     NULL,
     'Tongren', 'Guizhou', 'China', 'CN', 'Asia',
-    27.515278::numeric, 109.205000::numeric, NULL::integer,
+    27.500000::numeric, 109.133333::numeric, NULL::integer,
     'underground', 'museum', 'Dinastía Qin–2001',
     NULL,
     'Capital histórica del mercurio en China y parque geológico; produjo los mejores cristales maclados de cinabrio del mundo.',
     ARRAY['Cinabrio', 'Cuarzo', 'Dolomita', 'Calcita', 'Baritina']::text[],
-    NULL, 'https://www.mindat.org/loc-10289.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-723.html',
+    '{"source":"mindat-v1","mindat_loc_id":723,"mindat_txt":"Wanshan mine, Wanshan Mercury Ore Field, Wanshan District, Tongren, Guizhou, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -73,13 +67,13 @@ FROM (VALUES
     'Xikuangshan',
     NULL,
     'Lengshuijiang', 'Hunan', 'China', 'CN', 'Asia',
-    27.768611::numeric, 111.491944::numeric, NULL::integer,
+    27.783333::numeric, 111.483333::numeric, NULL::integer,
     'underground', 'active', '1897–actualidad',
     NULL,
     'El mayor yacimiento de antimonio de la Tierra, afamado por sus largos prismas metálicos de estibnita.',
     ARRAY['Estibnita', 'Calcita', 'Cuarzo', 'Fluorita', 'Pirita']::text[],
-    NULL, 'https://www.mindat.org/loc-700.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-714.html',
+    '{"source":"mindat-v1","mindat_loc_id":714,"mindat_txt":"Xikuangshan Sb deposit (Xikuangshan antimony deposit), Lengshuijiang Co., Loudi, Hunan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -94,8 +88,8 @@ FROM (VALUES
     NULL,
     'Histórico distrito cuprífero de Yunnan, célebre por sus piezas de crisocola, malaquita, azurita y calcopirita.',
     ARRAY['Calcopirita', 'Bornita', 'Malaquita', 'Azurita', 'Crisocola', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-11432.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-155480.html',
+    '{"source":"mindat-v1","mindat_loc_id":155480,"mindat_txt":"Dongchuan District, Kunming, Yunnan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -105,13 +99,13 @@ FROM (VALUES
     'Distrito de Daye',
     NULL,
     'Huangshi', 'Hubei', 'China', 'CN', 'Asia',
-    30.111000::numeric, 114.956000::numeric, NULL::integer,
+    30.083889::numeric, 114.934722::numeric, NULL::integer,
     'open_pit', 'active', 'Edad del Bronce–actualidad',
     NULL,
     'Yacimiento skarn de cobre y hierro explotado desde hace más de 3.000 años; produce excelentes especímenes de malaquita, calcita y granate.',
     ARRAY['Malaquita', 'Cuprita', 'Cobre', 'Calcita', 'Granate', 'Calcopirita']::text[],
-    NULL, 'https://www.mindat.org/loc-676.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-144098.html',
+    '{"source":"mindat-v1","mindat_loc_id":144098,"mindat_txt":"Tonglushan Mine, Edong Mining District, Daye Co., Huangshi, Hubei, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -121,13 +115,13 @@ FROM (VALUES
     'Bayan Obo',
     NULL,
     'Baotou', 'Mongolia Interior', 'China', 'CN', 'Asia',
-    41.797500::numeric, 109.969444::numeric, NULL::integer,
+    41.795833::numeric, 109.969444::numeric, NULL::integer,
     'open_pit', 'active', '1957–actualidad',
     NULL,
     'La mayor mina de tierras raras del planeta, extraordinariamente rica en bastnasita, monacita, fluorita y magnetita.',
     ARRAY['Bastnasita', 'Monacita', 'Fluorita', 'Magnetita', 'Hematites', 'Baritina']::text[],
-    NULL, 'https://www.mindat.org/loc-667.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-720.html',
+    '{"source":"mindat-v1","mindat_loc_id":720,"mindat_txt":"Bayan Obo deposit, Bayan Obo mining district, Baotou City, Inner Mongolia, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -137,13 +131,13 @@ FROM (VALUES
     'Montes Min',
     NULL,
     'Pingwu', 'Sichuan', 'China', 'CN', 'Asia',
-    32.681000::numeric, 103.848000::numeric, NULL::integer,
+    32.612129::numeric, 103.939481::numeric, NULL::integer,
     'underground', 'historical', '1980–2010',
     NULL,
     'Yacimiento de alta montaña en Sichuan mundialmente famoso por sus scheelitas naranjas, berilos tabulares y casiteritas.',
     ARRAY['Scheelita', 'Berilo', 'Casiterita', 'Moscovita', 'Fluorita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-723.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-341173.html',
+    '{"source":"mindat-v1","mindat_loc_id":341173,"mindat_txt":"Xuebaoding deposit, Mount Little Xuebaoding, Pingwu Co., Mianyang, Sichuan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -153,13 +147,13 @@ FROM (VALUES
     'Chenzhou',
     NULL,
     'Guiyang', 'Hunan', 'China', 'CN', 'Asia',
-    25.568000::numeric, 112.562000::numeric, NULL::integer,
+    25.333205::numeric, 112.607857::numeric, NULL::integer,
     'underground', 'active', 'Siglo XX–actualidad',
     NULL,
     'Célebre entre coleccionistas por sus grandes cubos verdes de fluorita sobre cuarzo blanco y dolomita rosada.',
     ARRAY['Fluorita', 'Cuarzo', 'Dolomita', 'Calcita', 'Esfalerita']::text[],
-    NULL, 'https://www.mindat.org/loc-20312.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-63811.html',
+    '{"source":"mindat-v1","mindat_loc_id":63811,"mindat_txt":"Xianghuapu W-Be Mine, Xianghualing Sn-polymetallic ore field, Linwu Co., Chenzhou, Hunan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -169,13 +163,13 @@ FROM (VALUES
     'Qinglong',
     NULL,
     'Qianxinan', 'Guizhou', 'China', 'CN', 'Asia',
-    25.812000::numeric, 105.206000::numeric, NULL::integer,
+    25.673611::numeric, 105.173611::numeric, NULL::integer,
     'underground', 'active', 'Siglo XX–actualidad',
     NULL,
     'Famosa localidad china de antimonio que produce espectaculares drusas de fluorita azul-verde con estibnita y baritina.',
     ARRAY['Fluorita', 'Estibnita', 'Baritina', 'Calcita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-20169.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-33918.html',
+    '{"source":"mindat-v1","mindat_loc_id":33918,"mindat_txt":"Qinglong Mine (Dachang Mine), Dachang Sb ore field, Qinglong County, Qianxinan, Guizhou, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -190,8 +184,8 @@ FROM (VALUES
     NULL,
     'Reconocida en todo el mundo por sus smithsonitas botrioidales azules, verdes y amarillas, además de hemimorfita.',
     ARRAY['Smithsonita', 'Hemimorfita', 'Esfalerita', 'Calcita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-685.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-24744.html',
+    '{"source":"mindat-v1","mindat_loc_id":24744,"mindat_txt":"Wenshan, Yunnan, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -201,13 +195,13 @@ FROM (VALUES
     'Yunxiao',
     NULL,
     'Zhangzhou', 'Fujian', 'China', 'CN', 'Asia',
-    24.028000::numeric, 117.305000::numeric, NULL::integer,
+    23.933238::numeric, 117.186502::numeric, NULL::integer,
     'quarry', 'historical', '1990–actualidad',
     NULL,
     'Clásico campo pegmatítico del sureste chino afamado por sus combinaciones de espesartina naranja, cuarzo ahumado y feldespato.',
     ARRAY['Espesartina', 'Cuarzo', 'Ortoclasa', 'Fluorita', 'Topacio', 'Berilo']::text[],
-    NULL, 'https://www.mindat.org/loc-20319.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-216360.html',
+    '{"source":"mindat-v1","mindat_loc_id":216360,"mindat_txt":"Tongbei, Yunxiao Co., Zhangzhou, Fujian, China","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -217,13 +211,13 @@ FROM (VALUES
     'Oquirrh Mountains',
     NULL,
     'South Jordan', 'Utah', 'Estados Unidos', 'US', 'North America',
-    40.523333::numeric, -112.150833::numeric, NULL::integer,
+    40.522222::numeric, -112.148611::numeric, NULL::integer,
     'open_pit', 'active', '1906–actualidad',
     NULL,
     'Una de las mayores excavaciones a cielo abierto del mundo, pórfido cuprífero gigantesco con notable paragénesis de sulfuros.',
     ARRAY['Calcopirita', 'Bornita', 'Molibdenita', 'Pirita', 'Cobre', 'Malaquita']::text[],
-    NULL, 'https://www.mindat.org/loc-4161.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-4181.html',
+    '{"source":"mindat-v1","mindat_loc_id":4181,"mindat_txt":"Bingham Canyon Mine, Bingham Canyon, Bingham Mining District, Salt Lake County, Utah, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -233,13 +227,13 @@ FROM (VALUES
     'Hardin County',
     NULL,
     'Cave-in-Rock', 'Illinois', 'Estados Unidos', 'US', 'North America',
-    37.515000::numeric, -88.165000::numeric, NULL::integer,
+    37.468007::numeric, -88.166142::numeric, NULL::integer,
     'underground', 'historical', '1842–1995',
     NULL,
     'Referencia mundial de la fluorita estadounidense: cubos zonados púrpuras, azules, amarillos y miel acompañados de baritina y galena.',
     ARRAY['Fluorita', 'Calcita', 'Baritina', 'Galena', 'Esfalerita', 'Marcasita']::text[],
-    NULL, 'https://www.mindat.org/loc-3784.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-3753.html',
+    '{"source":"mindat-v1","mindat_loc_id":3753,"mindat_txt":"Cave-in-Rock, Cave-In-Rock Mining Sub-District, Hardin County, Illinois, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -254,8 +248,8 @@ FROM (VALUES
     NULL,
     'Mayor depósito histórico de cobre nativo del planeta; famoso por especímenes cristalizados de cobre, plata y datolita.',
     ARRAY['Cobre', 'Plata', 'Datolita', 'Prehnita', 'Calcita', 'Epidota']::text[],
-    NULL, 'https://www.mindat.org/loc-3905.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-3847.html',
+    '{"source":"mindat-v1","mindat_loc_id":3847,"mindat_txt":"Keweenaw County, Michigan, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -265,13 +259,13 @@ FROM (VALUES
     'Greenlee County',
     NULL,
     'Morenci', 'Arizona', 'Estados Unidos', 'US', 'North America',
-    33.085000::numeric, -109.365000::numeric, NULL::integer,
+    33.090556::numeric, -109.366111::numeric, NULL::integer,
     'open_pit', 'active', '1872–actualidad',
     NULL,
     'Enorme explotación cuprífera de Arizona muy celebrada por sus clásicas asociaciones de azurita con malaquita y crisocola.',
     ARRAY['Azurita', 'Malaquita', 'Crisocola', 'Cuprita', 'Calcopirita', 'Pirita']::text[],
-    NULL, 'https://www.mindat.org/loc-3330.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-5436.html',
+    '{"source":"mindat-v1","mindat_loc_id":5436,"mindat_txt":"Morenci Mine, Morenci, Greenlee County, Arizona, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -281,13 +275,13 @@ FROM (VALUES
     'Teller County',
     NULL,
     'Cripple Creek', 'Colorado', 'Estados Unidos', 'US', 'North America',
-    38.740000::numeric, -105.160000::numeric, NULL::integer,
+    38.746656::numeric, -105.178315::numeric, NULL::integer,
     'open_pit', 'active', '1891–actualidad',
     NULL,
     'Famosa caldera volcánica aurífera de Colorado conocida por sus telururos de oro y plata (calaverita, silvanita) y fluorita púrpura.',
     ARRAY['Oro', 'Calaverita', 'Silvanita', 'Fluorita', 'Pirita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-3669.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-3611.html',
+    '{"source":"mindat-v1","mindat_loc_id":3611,"mindat_txt":"Cripple Creek Mining District, Teller County, Colorado, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -302,8 +296,8 @@ FROM (VALUES
     NULL,
     'Uno de los mayores distritos de plomo y zinc de la historia, célebre por sus gigantescos cubos de galena, esfalerita y calcita.',
     ARRAY['Galena', 'Esfalerita', 'Calcita', 'Dolomita', 'Marcasita', 'Calcopirita']::text[],
-    NULL, 'https://www.mindat.org/loc-4073.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-12395.html',
+    '{"source":"mindat-v1","mindat_loc_id":12395,"mindat_txt":"Picher Field, Tri-State Mining District, USA","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -318,8 +312,8 @@ FROM (VALUES
     NULL,
     'Estructura geológica formada por un impacto meteorítico que alberga inmensos depósitos de níquel, cobre y platino.',
     ARRAY['Pentlandita', 'Pirrotina', 'Calcopirita', 'Magnetita', 'Niquelina', 'Platino']::text[],
-    NULL, 'https://www.mindat.org/loc-480.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-571.html',
+    '{"source":"mindat-v1","mindat_loc_id":571,"mindat_txt":"Sudbury District, Ontario, Canada","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -329,13 +323,13 @@ FROM (VALUES
     'Estrie',
     NULL,
     'Val-des-Sources', 'Quebec', 'Canadá', 'CA', 'North America',
-    45.774000::numeric, -71.946000::numeric, NULL::integer,
+    45.769722::numeric, -71.950000::numeric, NULL::integer,
     'open_pit', 'abandoned', '1881–2012',
     NULL,
     'Localidad clásica canadiense mundialmente conocida por sus cristales de grosularia naranja, vesubianita y diópsido.',
     ARRAY['Grosularia', 'Vesubianita', 'Diópsido', 'Prehnita', 'Wollastonita']::text[],
-    NULL, 'https://www.mindat.org/loc-595.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-581.html',
+    '{"source":"mindat-v1","mindat_loc_id":581,"mindat_txt":"Jeffrey Mine, Val-des-Sources, Les Sources RCM, Estrie, Québec, Canada","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -345,13 +339,13 @@ FROM (VALUES
     'Hastings County',
     NULL,
     'Bancroft', 'Ontario', 'Canadá', 'CA', 'North America',
-    45.056000::numeric, -77.855000::numeric, NULL::integer,
+    45.050000::numeric, -77.850000::numeric, NULL::integer,
     'underground', 'historical', 'Siglo XX',
     NULL,
     'Capital mineralógica de Canadá; destacan sus pegmatitas con grandes cristales de apatito, zircón, titanita y sodalita.',
     ARRAY['Apatito', 'Zircón', 'Titanita', 'Sodalita', 'Fluorita', 'Biotita']::text[],
-    NULL, 'https://www.mindat.org/loc-502.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-530.html',
+    '{"source":"mindat-v1","mindat_loc_id":530,"mindat_txt":"Town of Bancroft, Hastings County, Ontario, Canada","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -361,13 +355,13 @@ FROM (VALUES
     'Charcas',
     NULL,
     'Charcas', 'San Luis Potosí', 'México', 'MX', 'North America',
-    23.128000::numeric, -101.114000::numeric, NULL::integer,
+    23.133333::numeric, -101.116667::numeric, NULL::integer,
     'underground', 'active', '1574–actualidad',
     NULL,
     'Histórica mina mexicana de skarn polimetálico, mundialmente famosa por sus exquisitas danburitas y datolitas transparentes.',
     ARRAY['Danburita', 'Datolita', 'Calcita', 'Esfalerita', 'Pirita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-2332.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2296.html',
+    '{"source":"mindat-v1","mindat_loc_id":2296,"mindat_txt":"Charcas, Charcas Municipality, San Luis Potosí, Mexico","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -377,13 +371,13 @@ FROM (VALUES
     'Santa Eulalia',
     NULL,
     'Aquiles Serdán', 'Chihuahua', 'México', 'MX', 'North America',
-    28.598000::numeric, -105.875000::numeric, NULL::integer,
+    28.598105::numeric, -105.885690::numeric, NULL::integer,
     'underground', 'active', '1703–actualidad',
     NULL,
     'Uno de los mayores distritos argentíferos y de plomo-zinc de México; famoso por sus rodocrositas, adamitas y pirrotinas.',
     ARRAY['Rodocrosita', 'Pirrotina', 'Galena', 'Esfalerita', 'Calcita', 'Yeso']::text[],
-    NULL, 'https://www.mindat.org/loc-2314.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2311.html',
+    '{"source":"mindat-v1","mindat_loc_id":2311,"mindat_txt":"Santa Eulalia Mining District, Aquiles Serdán Municipality, Chihuahua, Mexico","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -393,13 +387,13 @@ FROM (VALUES
     'Sierra de Guanajuato',
     NULL,
     'Guanajuato', 'Guanajuato', 'México', 'MX', 'North America',
-    21.039000::numeric, -101.258000::numeric, NULL::integer,
+    21.017745::numeric, -101.256269::numeric, NULL::integer,
     'underground', 'museum', '1548–actualidad',
     NULL,
     'Leyenda de la minería colonial americana de plata y oro, fuente de extraordinarios ejemplares de amatista, acantita y polibasita.',
     ARRAY['Plata', 'Acantita', 'Polibasita', 'Amatista', 'Cuarzo', 'Calcita']::text[],
-    NULL, 'https://www.mindat.org/loc-2324.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2322.html',
+    '{"source":"mindat-v1","mindat_loc_id":2322,"mindat_txt":"Guanajuato, Guanajuato Municipality, Guanajuato, Mexico","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -409,13 +403,13 @@ FROM (VALUES
     'Boleo',
     NULL,
     'Mulegé', 'Baja California Sur', 'México', 'MX', 'North America',
-    27.345000::numeric, -112.275000::numeric, NULL::integer,
+    27.328459::numeric, -112.298841::numeric, NULL::integer,
     'underground', 'active', '1885–actualidad',
     NULL,
     'Localidad tipo de la boleíta: icónicos cristales cúbicos de intenso azul eléctrico formados en la zona de oxidación cuprífera.',
     ARRAY['Boleíta', 'Cumengeíta', 'Pseudoboleíta', 'Anglesita', 'Atacamita', 'Yeso']::text[],
-    NULL, 'https://www.mindat.org/loc-2308.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2287.html',
+    '{"source":"mindat-v1","mindat_loc_id":2287,"mindat_txt":"Boleo District, Santa Rosalía, Mulegé Municipality, Baja California Sur, Mexico","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -425,13 +419,13 @@ FROM (VALUES
     'Sierra de Capillitas',
     NULL,
     'Andalgalá', 'Catamarca', 'Argentina', 'AR', 'South America',
-    -27.367000::numeric, -66.387000::numeric, NULL::integer,
+    -27.345556::numeric, -66.380833::numeric, NULL::integer,
     'underground', 'active', '1849–actualidad',
     NULL,
     'Famosa por la rodocrosita bandeada (Rosa del Inca), considerada la piedra nacional de Argentina.',
     ARRAY['Rodocrosita', 'Pirita', 'Esfalerita', 'Calcopirita', 'Cuarzo', 'Galena']::text[],
-    NULL, 'https://www.mindat.org/loc-78.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-42.html',
+    '{"source":"mindat-v1","mindat_loc_id":42,"mindat_txt":"Capillitas mining district, Andalgalá, Andalgalá Department, Catamarca Province, Argentina","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -441,13 +435,13 @@ FROM (VALUES
     'Distrito de Catalán',
     NULL,
     'Artigas', 'Artigas', 'Uruguay', 'UY', 'South America',
-    -30.733000::numeric, -56.417000::numeric, NULL::integer,
+    -30.416667::numeric, -56.466667::numeric, NULL::integer,
     'quarry', 'active', 'Siglo XIX–actualidad',
     NULL,
     'Alberga las geodas basálticas de amatista de color púrpura más profundo e intenso del planeta, junto con ágatas y calcita.',
     ARRAY['Amatista', 'Cuarzo', 'Calcedonia', 'Calcita', 'Heulandita']::text[],
-    NULL, 'https://www.mindat.org/loc-2916.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-16550.html',
+    '{"source":"mindat-v1","mindat_loc_id":16550,"mindat_txt":"Artigas, Artigas Department, Uruguay","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -457,13 +451,13 @@ FROM (VALUES
     'Desierto de Atacama',
     NULL,
     'Antofagasta', 'Antofagasta', 'Chile', 'CL', 'South America',
-    -24.267000::numeric, -69.067000::numeric, NULL::integer,
+    -24.272220::numeric, -69.068275::numeric, NULL::integer,
     'open_pit', 'active', '1990–actualidad',
     NULL,
     'La mayor mina productora de cobre del mundo, situada a más de 3.000 metros en el desierto de Atacama.',
     ARRAY['Calcosina', 'Calcopirita', 'Covellina', 'Bornita', 'Molibdenita', 'Pirita']::text[],
-    NULL, 'https://www.mindat.org/loc-636.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-39272.html',
+    '{"source":"mindat-v1","mindat_loc_id":39272,"mindat_txt":"La Escondida Mine, Escondida, Antofagasta, Antofagasta Province, Antofagasta, Chile","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -478,8 +472,8 @@ FROM (VALUES
     NULL,
     'Mítico yacimiento de plata chileno del siglo XIX que suministró extraordinarios cristales de proustita roja y plata nativa.',
     ARRAY['Proustita', 'Plata', 'Clorargirita', 'Calcita', 'Baritina', 'Pirargirita']::text[],
-    NULL, 'https://www.mindat.org/loc-621.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-654.html',
+    '{"source":"mindat-v1","mindat_loc_id":654,"mindat_txt":"Chañarcillo Mining District, Copiapó, Copiapó Province, Atacama, Chile","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -489,13 +483,13 @@ FROM (VALUES
     'Pallasca',
     NULL,
     'Pampas', 'Áncash', 'Perú', 'PE', 'South America',
-    -8.128000::numeric, -77.882000::numeric, NULL::integer,
+    -8.145000::numeric, -77.852222::numeric, NULL::integer,
     'underground', 'active', '1914–actualidad',
     NULL,
     'Clásica localidad andina a 4.000 m famosa por sus espectaculares cristales de hubnerita rojo translúcido sobre cuarzo hialino.',
     ARRAY['Hubnerita', 'Cuarzo', 'Tetraedrita', 'Fluorita', 'Rodocrosita', 'Pirita']::text[],
-    NULL, 'https://www.mindat.org/loc-2607.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2542.html',
+    '{"source":"mindat-v1","mindat_loc_id":2542,"mindat_txt":"Pasto Bueno, Pampas District, Pallasca Province, Ancash, Peru","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -510,8 +504,8 @@ FROM (VALUES
     NULL,
     'Célebre por sus piezas estéticas de cuarzo lechoso y cristal de roca con brillantes cristales de hubnerita y pirita.',
     ARRAY['Cuarzo', 'Hubnerita', 'Pirita', 'Tetraedrita', 'Rodocrosita']::text[],
-    NULL, 'https://www.mindat.org/loc-2606.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-7607.html',
+    '{"source":"mindat-v1","mindat_loc_id":7607,"mindat_txt":"Mundo Nuevo Mine, Mundo Nuevo, Huamachuco, Sánchez Carrión Province, La Libertad, Peru","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -521,13 +515,13 @@ FROM (VALUES
     'Quadrilátero Ferrífero',
     NULL,
     'Ouro Preto', 'Minas Gerais', 'Brasil', 'BR', 'South America',
-    -20.385000::numeric, -43.503000::numeric, NULL::integer,
+    -20.429301::numeric, -43.636472::numeric, NULL::integer,
     'open_pit', 'active', 'Siglo XVIII–actualidad',
     NULL,
     'Única fuente clásica en el mundo del raro topacio imperial en tonos melocotón, dorado y rojo cereza.',
     ARRAY['Topacio', 'Cuarzo', 'Hematites', 'Oro', 'Rutilo']::text[],
-    NULL, 'https://www.mindat.org/loc-407.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-24979.html',
+    '{"source":"mindat-v1","mindat_loc_id":24979,"mindat_txt":"Capão do Lana mine, Rodrigo Silva, Ouro Preto, Minas Gerais, Brazil","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -537,13 +531,13 @@ FROM (VALUES
     'Vale do Rio Doce',
     NULL,
     'Galiléia', 'Minas Gerais', 'Brasil', 'BR', 'South America',
-    -19.010000::numeric, -41.540000::numeric, NULL::integer,
+    -18.900833::numeric, -41.484444::numeric, NULL::integer,
     'quarry', 'active', '1940–actualidad',
     NULL,
     'Famoso complejo pegmatítico brasileño donde se encuentran grandes cristales de espodumena (kunzita), berilo y fosfatos raros.',
     ARRAY['Espodumena', 'Berilo', 'Turmalina', 'Cuarzo', 'Moscovita', 'Trifilita']::text[],
-    NULL, 'https://www.mindat.org/loc-402.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-418.html',
+    '{"source":"mindat-v1","mindat_loc_id":418,"mindat_txt":"Sapucaia mine, Sapucaia do Norte, Galiléia, Minas Gerais, Brazil","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -553,13 +547,13 @@ FROM (VALUES
     'Valle de Tenza',
     NULL,
     'Chivor', 'Boyacá', 'Colombia', 'CO', 'South America',
-    4.888000::numeric, -73.370000::numeric, NULL::integer,
+    4.903611::numeric, -73.368889::numeric, NULL::integer,
     'underground', 'active', 'Época precolombina–actualidad',
     NULL,
     'Histórico yacimiento colombiano de esmeraldas de tonos verde azulado intenso, clásicamente asociadas a pirita cúbica y albita.',
     ARRAY['Esmeralda', 'Berilo', 'Pirita', 'Albita', 'Cuarzo', 'Calcita']::text[],
-    NULL, 'https://www.mindat.org/loc-754.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-11330.html',
+    '{"source":"mindat-v1","mindat_loc_id":11330,"mindat_txt":"Chivor Mine, Chivor, Boyacá Department, Colombia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -569,13 +563,13 @@ FROM (VALUES
     'Pantaleón Dalence',
     NULL,
     'Huanuni', 'Oruro', 'Bolivia', 'BO', 'South America',
-    -18.289000::numeric, -66.835000::numeric, NULL::integer,
+    -18.284444::numeric, -66.833056::numeric, NULL::integer,
     'underground', 'active', '1745–actualidad',
     NULL,
     'Principal mina subterránea de estaño de Bolivia, famosa en mineralogía por sus exquisitas vivianitas verdes y franckeítas.',
     ARRAY['Casiterita', 'Vivianita', 'Pirita', 'Esfalerita', 'Franckeíta', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-352.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-334.html',
+    '{"source":"mindat-v1","mindat_loc_id":334,"mindat_txt":"Huanuni mine, Huanuni, Pantaleón Dalence Province, Oruro, Bolivia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -585,13 +579,13 @@ FROM (VALUES
     'Deccan Traps',
     NULL,
     'Pune', 'Maharashtra', 'India', 'IN', 'Asia',
-    18.583000::numeric, 73.983000::numeric, NULL::integer,
+    18.616640::numeric, 73.991544::numeric, NULL::integer,
     'quarry', 'active', 'Siglo XX–actualidad',
     NULL,
     'Legendaria localidad india de zeolitas que produce drusas monumentales de cavansita azul vibrante, pentagonita y estilbita.',
     ARRAY['Cavansita', 'Pentagonita', 'Estilbita', 'Heulandita', 'Apofilita', 'Calcita']::text[],
-    NULL, 'https://www.mindat.org/loc-2023.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-6854.html',
+    '{"source":"mindat-v1","mindat_loc_id":6854,"mindat_txt":"Wagholi Quarries, Wagholi, Pune District, Pune Division, Maharashtra, India","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -601,13 +595,13 @@ FROM (VALUES
     'Gilgit-Baltistán',
     NULL,
     'Skardu', 'Gilgit-Baltistán', 'Pakistán', 'PK', 'Asia',
-    35.755000::numeric, 75.048000::numeric, NULL::integer,
+    35.742222::numeric, 75.042500::numeric, NULL::integer,
     'outcrop', 'active', '1979–actualidad',
     NULL,
     'Clásico campo pegmatítico del Karakórum célebre por sus turmalinas bicolores, lepidolitas y cuarzos hialinos.',
     ARRAY['Turmalina', 'Lepidolita', 'Cuarzo', 'Albita', 'Berilo', 'Topacio']::text[],
-    NULL, 'https://www.mindat.org/loc-2548.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-2533.html',
+    '{"source":"mindat-v1","mindat_loc_id":2533,"mindat_txt":"Stak Nala, Haramosh Mountains, Roundu District, Gilgit-Baltistan, Pakistan","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -617,13 +611,13 @@ FROM (VALUES
     'Kunar / Nuristán',
     NULL,
     'Paprok', 'Nuristán', 'Afganistán', 'AF', 'Asia',
-    35.333000::numeric, 70.917000::numeric, NULL::integer,
+    35.505556::numeric, 71.080556::numeric, NULL::integer,
     'outcrop', 'active', '1970–actualidad',
     NULL,
     'Famosas pegmatitas afganas de alta montaña que brindan algunas de las mejores turmalinas elbaíta y kunzitas del mundo.',
     ARRAY['Turmalina', 'Espodumena', 'Berilo', 'Cuarzo', 'Lepidolita', 'Albita']::text[],
-    NULL, 'https://www.mindat.org/loc-51.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-4.html',
+    '{"source":"mindat-v1","mindat_loc_id":4,"mindat_txt":"Paprok, Kamdesh District, Nuristan, Afghanistan","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -633,13 +627,13 @@ FROM (VALUES
     'Montes Sudirman',
     NULL,
     'Mimika', 'Papúa Central', 'Indonesia', 'ID', 'Asia',
-    -4.053000::numeric, 137.116000::numeric, NULL::integer,
+    -4.056017::numeric, 137.113198::numeric, NULL::integer,
     'open_pit', 'active', '1990–actualidad',
     NULL,
     'La mayor reserva de oro conocida y una de las mayores minas de cobre del planeta, ubicada a más de 4.000 metros.',
     ARRAY['Calcopirita', 'Bornita', 'Oro', 'Pirita', 'Magnetita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-2058.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-27261.html',
+    '{"source":"mindat-v1","mindat_loc_id":27261,"mindat_txt":"Grasberg Mine, Ertsberg Complex, Gunung Bijih District, Mimika Regency, Papua Province, Indonesia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -655,7 +649,7 @@ FROM (VALUES
     'Gigantesco yacimiento estratiforme de cobre célebre por sus extraordinarios ejemplares de cobre nativo y calcosina.',
     ARRAY['Cobre', 'Calcosina', 'Bornita', 'Calcopirita', 'Azurita', 'Malaquita']::text[],
     NULL, 'https://www.mindat.org/loc-2214.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    '{"source":"mindat-v1","mindat_loc_id":2214,"mindat_txt":"Dzhezkazgan mining district, Karaganda Region, Kazakhstan","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -665,13 +659,13 @@ FROM (VALUES
     'Luc Yen',
     NULL,
     'Luc Yen', 'Yen Bai', 'Vietnam', 'VN', 'Asia',
-    22.115000::numeric, 104.769000::numeric, NULL::integer,
+    22.082500::numeric, 104.748889::numeric, NULL::integer,
     'open_pit', 'active', '1987–actualidad',
     NULL,
     'Reconocido distrito gemológico vietnamita célebre por sus espinelas rojo intenso sobre mármol blanco, rubíes y turmalinas.',
     ARRAY['Espinela', 'Rubí', 'Corindón', 'Turmalina', 'Pargasita', 'Calcita']::text[],
-    NULL, 'https://www.mindat.org/loc-2943.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-193091.html',
+    '{"source":"mindat-v1","mindat_loc_id":193091,"mindat_txt":"Luc Yen Mine, Lục Yên District, Yên Bái Province, Vietnam","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -681,13 +675,13 @@ FROM (VALUES
     'Otjozondjupa',
     NULL,
     'Otjiwarongo', 'Otjozondjupa', 'Namibia', 'NA', 'Africa',
-    -20.038000::numeric, 16.737000::numeric, NULL::integer,
+    -20.055322::numeric, 16.743266::numeric, NULL::integer,
     'open_pit', 'historical', '1988–2014',
     NULL,
     'Localidad icónica de Namibia mundialmente famosa por sus fantásticas fluoritas cúbicas verdes y púrpuras con fantasma.',
     ARRAY['Fluorita', 'Calcita', 'Cuarzo', 'Baritina', 'Magnetita']::text[],
-    NULL, 'https://www.mindat.org/loc-2441.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-5842.html',
+    '{"source":"mindat-v1","mindat_loc_id":5842,"mindat_txt":"Okorusu Mine, Otjiwarongo Constituency, Otjozondjupa Region, Namibia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -702,8 +696,8 @@ FROM (VALUES
     NULL,
     'Montañas volcánicas famosas entre coleccionistas por sus cuarzos amatista y ahumados cetro con inclusiones fluidas.',
     ARRAY['Amatista', 'Cuarzo', 'Prehnita', 'Epidota', 'Heulandita']::text[],
-    NULL, 'https://www.mindat.org/loc-2437.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-46238.html',
+    '{"source":"mindat-v1","mindat_loc_id":46238,"mindat_txt":"Brandberg Area, Dâures Constituency, Erongo Region, Namibia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -713,13 +707,13 @@ FROM (VALUES
     'Central Province',
     NULL,
     'Kabwe', 'Central', 'Zambia', 'ZM', 'Africa',
-    -14.460000::numeric, 28.430000::numeric, NULL::integer,
+    -14.455284::numeric, 28.433597::numeric, NULL::integer,
     'underground', 'abandoned', '1906–1994',
     NULL,
     'Localidad tipo de la tarbuttita y célebre por sus fosfatos secundarios de zinc como hopeíta y parahopeíta.',
     ARRAY['Tarbuttita', 'Hopeíta', 'Piromorfita', 'Cerusita', 'Descloizita', 'Smithsonita']::text[],
-    NULL, 'https://www.mindat.org/loc-2954.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-4341.html',
+    '{"source":"mindat-v1","mindat_loc_id":4341,"mindat_txt":"Kabwe Mine, Kabwe, Kabwe District, Central Province, Zambia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -729,13 +723,13 @@ FROM (VALUES
     'Cinturón de Cobre de Katanga',
     NULL,
     'Kolwezi', 'Lualaba', 'RD del Congo', 'CD', 'Africa',
-    -10.710000::numeric, 25.448000::numeric, NULL::integer,
+    -10.713490::numeric, 25.445447::numeric, NULL::integer,
     'open_pit', 'active', '1940–actualidad',
     NULL,
     'Uno de los yacimientos de cobre y cobalto más prolíficos de África, célebre por la rara kolwezita, malaquita y torbernita.',
     ARRAY['Malaquita', 'Crisocola', 'Torbernita', 'Cobalto', 'Heterogenita', 'Cuprita']::text[],
-    NULL, 'https://www.mindat.org/loc-4323.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-4322.html',
+    '{"source":"mindat-v1","mindat_loc_id":4322,"mindat_txt":"Musonoi Mine, Kolwezi, Kolwezi mining district, Mutshatsha, Lualaba, DR Congo","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -745,13 +739,13 @@ FROM (VALUES
     'Australia Meridional',
     NULL,
     'Coober Pedy', 'Australia Meridional', 'Australia', 'AU', 'Oceania',
-    -29.013500::numeric, 134.754400::numeric, NULL::integer,
+    -29.013056::numeric, 134.751389::numeric, NULL::integer,
     'underground', 'active', '1915–actualidad',
     NULL,
     'La capital mundial del ópalo noble, donde los mineros viven y trabajan bajo tierra para evitar el calor del desierto.',
     ARRAY['Ópalo', 'Yeso', 'Alunita', 'Cuarzo']::text[],
-    NULL, 'https://www.mindat.org/loc-207.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-4631.html',
+    '{"source":"mindat-v1","mindat_loc_id":4631,"mindat_txt":"Coober Pedy, Pastoral Unincorporated Area, South Australia, Australia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -761,13 +755,13 @@ FROM (VALUES
     'Gawler Craton',
     NULL,
     'Roxby Downs', 'Australia Meridional', 'Australia', 'AU', 'Oceania',
-    -30.438000::numeric, 136.889000::numeric, NULL::integer,
+    -30.440000::numeric, 136.872778::numeric, NULL::integer,
     'underground', 'active', '1988–actualidad',
     NULL,
     'Complejo IOCG colosal que alberga una de las mayores reservas combinadas de cobre, uranio, oro y plata del planeta.',
     ARRAY['Hematites', 'Calcopirita', 'Bornita', 'Uraninita', 'Fluorita', 'Baritina']::text[],
-    NULL, 'https://www.mindat.org/loc-206.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-11726.html',
+    '{"source":"mindat-v1","mindat_loc_id":11726,"mindat_txt":"Olympic Dam Mine, Olympic Dam, Pastoral Unincorporated Area, South Australia, Australia","precision":"exacta"}'::jsonb,
     FALSE
   ),
   (
@@ -777,22 +771,41 @@ FROM (VALUES
     'Coromandel',
     NULL,
     'Te Aroha', 'Waikato', 'Nueva Zelanda', 'NZ', 'Oceania',
-    -37.520000::numeric, 175.730000::numeric, NULL::integer,
+    -37.519551::numeric, 175.729950::numeric, NULL::integer,
     'underground', 'abandoned', '1884–1973',
     NULL,
     'Principal localidad histórica de plomo-zinc-cobre de Nueva Zelanda, conocida por sus cerusitas, piromorfitas y linaritas.',
     ARRAY['Galena', 'Esfalerita', 'Calcopirita', 'Cerusita', 'Piromorfita', 'Linarita']::text[],
-    NULL, 'https://www.mindat.org/loc-2476.html',
-    '{"source":"curated-world","precision":"exacta"}'::jsonb,
+    NULL, 'https://www.mindat.org/loc-15250.html',
+    '{"source":"mindat-v1","mindat_loc_id":15250,"mindat_txt":"Tui Mine, Te Aroha, Matamata-Piako District, Waikato Region, New Zealand","precision":"exacta"}'::jsonb,
     FALSE
   )
-) AS v (
+),
+updated AS (
+  UPDATE public.mines existing
+  SET
+    latitude = s.latitude,
+    longitude = s.longitude,
+    external_url = s.external_url,
+    metadata = s.metadata,
+    updated_at = NOW()
+  FROM seed_rows s
+  WHERE existing.slug = s.slug AND existing.user_id IS NULL
+  RETURNING existing.slug
+)
+INSERT INTO public.mines (
   slug, user_id, name, alt_names, district, sector, municipality, region,
   country, country_code, continent, latitude, longitude, altitude_m,
   mine_type, status, active_period, geology, description, main_minerals,
   access_notes, external_url, metadata, is_featured_zone
 )
+SELECT
+  s.slug, s.user_id, s.name, s.alt_names, s.district, s.sector, s.municipality, s.region,
+  s.country, s.country_code, s.continent, s.latitude, s.longitude, s.altitude_m,
+  s.mine_type, s.status, s.active_period, s.geology, s.description, s.main_minerals,
+  s.access_notes, s.external_url, s.metadata, s.is_featured_zone
+FROM seed_rows s
 WHERE NOT EXISTS (
   SELECT 1 FROM public.mines existing
-  WHERE existing.slug = v.slug AND existing.user_id IS NULL
+  WHERE existing.slug = s.slug AND existing.user_id IS NULL
 );

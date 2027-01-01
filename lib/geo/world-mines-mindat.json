@@ -2865,7 +2865,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-10288.html",
+    "external_url": "https://www.mindat.org/loc-157020.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-xianghualing",
     "name": "Mina de Xianghualing",
@@ -2875,8 +2875,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 25.436944,
-    "longitude": 112.5675,
+    "latitude": 25.466667,
+    "longitude": 112.566667,
     "mine_type": "underground",
     "status": "active",
     "active_period": "Siglo XX–actualidad",
@@ -2890,7 +2890,9 @@
       "Pirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 157020,
+      "mindat_txt": "Xianghualing Sn-polymetallic ore field, Linwu Co., Chenzhou, Hunan, China",
       "precision": "exacta"
     }
   },
@@ -2903,7 +2905,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-10297.html",
+    "external_url": "https://www.mindat.org/loc-708.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-shimen",
     "name": "Mina de Shimen (Rejalgar)",
@@ -2913,8 +2915,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 29.669722,
-    "longitude": 111.093889,
+    "latitude": 29.573291,
+    "longitude": 111.286079,
     "mine_type": "underground",
     "status": "historical",
     "active_period": "Siglo XIX–actualidad",
@@ -2927,7 +2929,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 708,
+      "mindat_txt": "Jiepaiyu Mine, Shimen deposit, Shimen Co., Changde, Hunan, China",
       "precision": "exacta"
     }
   },
@@ -2940,7 +2944,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-10289.html",
+    "external_url": "https://www.mindat.org/loc-723.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-wanshan",
     "name": "Mina de Wanshan (Cinabrio)",
@@ -2950,8 +2954,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 27.515278,
-    "longitude": 109.205,
+    "latitude": 27.5,
+    "longitude": 109.133333,
     "mine_type": "underground",
     "status": "museum",
     "active_period": "Dinastía Qin–2001",
@@ -2964,7 +2968,9 @@
       "Baritina"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 723,
+      "mindat_txt": "Wanshan mine, Wanshan Mercury Ore Field, Wanshan District, Tongren, Guizhou, China",
       "precision": "exacta"
     }
   },
@@ -2977,7 +2983,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-700.html",
+    "external_url": "https://www.mindat.org/loc-714.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-xikuangshan",
     "name": "Mina de Xikuangshan (Antimonio)",
@@ -2987,8 +2993,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 27.768611,
-    "longitude": 111.491944,
+    "latitude": 27.783333,
+    "longitude": 111.483333,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1897–actualidad",
@@ -3001,7 +3007,9 @@
       "Pirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 714,
+      "mindat_txt": "Xikuangshan Sb deposit (Xikuangshan antimony deposit), Lengshuijiang Co., Loudi, Hunan, China",
       "precision": "exacta"
     }
   },
@@ -3014,7 +3022,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-11432.html",
+    "external_url": "https://www.mindat.org/loc-155480.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-dongchuan",
     "name": "Distrito de Dongchuan",
@@ -3039,7 +3047,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 155480,
+      "mindat_txt": "Dongchuan District, Kunming, Yunnan, China",
       "precision": "exacta"
     }
   },
@@ -3053,7 +3063,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-676.html",
+    "external_url": "https://www.mindat.org/loc-144098.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-daye",
     "name": "Mina Daye (Tonglushan)",
@@ -3063,8 +3073,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 30.111,
-    "longitude": 114.956,
+    "latitude": 30.083889,
+    "longitude": 114.934722,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "Edad del Bronce–actualidad",
@@ -3078,7 +3088,9 @@
       "Calcopirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 144098,
+      "mindat_txt": "Tonglushan Mine, Edong Mining District, Daye Co., Huangshi, Hubei, China",
       "precision": "exacta"
     }
   },
@@ -3091,7 +3103,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-667.html",
+    "external_url": "https://www.mindat.org/loc-720.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-bayan-obo",
     "name": "Mina de Bayan Obo",
@@ -3101,7 +3113,7 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 41.7975,
+    "latitude": 41.795833,
     "longitude": 109.969444,
     "mine_type": "open_pit",
     "status": "active",
@@ -3116,7 +3128,9 @@
       "Baritina"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 720,
+      "mindat_txt": "Bayan Obo deposit, Bayan Obo mining district, Baotou City, Inner Mongolia, China",
       "precision": "exacta"
     }
   },
@@ -3130,7 +3144,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-723.html",
+    "external_url": "https://www.mindat.org/loc-341173.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-xuebaoding",
     "name": "Monte Xuebaoding (Pingwu)",
@@ -3140,8 +3154,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 32.681,
-    "longitude": 103.848,
+    "latitude": 32.612129,
+    "longitude": 103.939481,
     "mine_type": "underground",
     "status": "historical",
     "active_period": "1980–2010",
@@ -3155,7 +3169,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 341173,
+      "mindat_txt": "Xuebaoding deposit, Mount Little Xuebaoding, Pingwu Co., Mianyang, Sichuan, China",
       "precision": "exacta"
     }
   },
@@ -3169,7 +3185,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-20312.html",
+    "external_url": "https://www.mindat.org/loc-63811.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-xianghuapu",
     "name": "Mina de Xianghuapu (Leiping)",
@@ -3179,8 +3195,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 25.568,
-    "longitude": 112.562,
+    "latitude": 25.333205,
+    "longitude": 112.607857,
     "mine_type": "underground",
     "status": "active",
     "active_period": "Siglo XX–actualidad",
@@ -3193,7 +3209,9 @@
       "Esfalerita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 63811,
+      "mindat_txt": "Xianghuapu W-Be Mine, Xianghualing Sn-polymetallic ore field, Linwu Co., Chenzhou, Hunan, China",
       "precision": "exacta"
     }
   },
@@ -3206,7 +3224,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-20169.html",
+    "external_url": "https://www.mindat.org/loc-33918.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-qinglong",
     "name": "Mina de Qinglong (Dachang)",
@@ -3216,8 +3234,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 25.812,
-    "longitude": 105.206,
+    "latitude": 25.673611,
+    "longitude": 105.173611,
     "mine_type": "underground",
     "status": "active",
     "active_period": "Siglo XX–actualidad",
@@ -3230,7 +3248,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 33918,
+      "mindat_txt": "Qinglong Mine (Dachang Mine), Dachang Sb ore field, Qinglong County, Qianxinan, Guizhou, China",
       "precision": "exacta"
     }
   },
@@ -3243,7 +3263,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-685.html",
+    "external_url": "https://www.mindat.org/loc-24744.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-wenshan",
     "name": "Mina de Wenshan (Smithsonita)",
@@ -3267,7 +3287,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 24744,
+      "mindat_txt": "Wenshan, Yunnan, China",
       "precision": "exacta"
     }
   },
@@ -3281,7 +3303,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-20319.html",
+    "external_url": "https://www.mindat.org/loc-216360.html",
     "is_featured_zone": false,
     "slug": "mindat-cn-tongbei",
     "name": "Pegmatitas de Tongbei (Yunxiao)",
@@ -3291,8 +3313,8 @@
     "country": "China",
     "country_code": "CN",
     "continent": "Asia",
-    "latitude": 24.028,
-    "longitude": 117.305,
+    "latitude": 23.933238,
+    "longitude": 117.186502,
     "mine_type": "quarry",
     "status": "historical",
     "active_period": "1990–actualidad",
@@ -3306,7 +3328,9 @@
       "Berilo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 216360,
+      "mindat_txt": "Tongbei, Yunxiao Co., Zhangzhou, Fujian, China",
       "precision": "exacta"
     }
   },
@@ -3319,7 +3343,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-4161.html",
+    "external_url": "https://www.mindat.org/loc-4181.html",
     "is_featured_zone": false,
     "slug": "mindat-us-bingham-canyon",
     "name": "Mina de Bingham Canyon",
@@ -3329,8 +3353,8 @@
     "country": "Estados Unidos",
     "country_code": "US",
     "continent": "North America",
-    "latitude": 40.523333,
-    "longitude": -112.150833,
+    "latitude": 40.522222,
+    "longitude": -112.148611,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1906–actualidad",
@@ -3344,7 +3368,9 @@
       "Malaquita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 4181,
+      "mindat_txt": "Bingham Canyon Mine, Bingham Canyon, Bingham Mining District, Salt Lake County, Utah, USA",
       "precision": "exacta"
     }
   },
@@ -3358,7 +3384,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-3784.html",
+    "external_url": "https://www.mindat.org/loc-3753.html",
     "is_featured_zone": false,
     "slug": "mindat-us-cave-in-rock",
     "name": "Distrito de Cave-in-Rock (Rosiclare)",
@@ -3368,8 +3394,8 @@
     "country": "Estados Unidos",
     "country_code": "US",
     "continent": "North America",
-    "latitude": 37.515,
-    "longitude": -88.165,
+    "latitude": 37.468007,
+    "longitude": -88.166142,
     "mine_type": "underground",
     "status": "historical",
     "active_period": "1842–1995",
@@ -3383,7 +3409,9 @@
       "Marcasita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 3753,
+      "mindat_txt": "Cave-in-Rock, Cave-In-Rock Mining Sub-District, Hardin County, Illinois, USA",
       "precision": "exacta"
     }
   },
@@ -3397,7 +3425,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-3905.html",
+    "external_url": "https://www.mindat.org/loc-3847.html",
     "is_featured_zone": false,
     "slug": "mindat-us-keweenaw",
     "name": "Distrito de Keweenaw (Calumet)",
@@ -3422,7 +3450,9 @@
       "Epidota"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 3847,
+      "mindat_txt": "Keweenaw County, Michigan, USA",
       "precision": "exacta"
     }
   },
@@ -3435,7 +3465,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-3330.html",
+    "external_url": "https://www.mindat.org/loc-5436.html",
     "is_featured_zone": false,
     "slug": "mindat-us-morenci",
     "name": "Mina de Morenci",
@@ -3445,8 +3475,8 @@
     "country": "Estados Unidos",
     "country_code": "US",
     "continent": "North America",
-    "latitude": 33.085,
-    "longitude": -109.365,
+    "latitude": 33.090556,
+    "longitude": -109.366111,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1872–actualidad",
@@ -3460,7 +3490,9 @@
       "Pirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 5436,
+      "mindat_txt": "Morenci Mine, Morenci, Greenlee County, Arizona, USA",
       "precision": "exacta"
     }
   },
@@ -3473,7 +3505,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-3669.html",
+    "external_url": "https://www.mindat.org/loc-3611.html",
     "is_featured_zone": false,
     "slug": "mindat-us-cripple-creek",
     "name": "Distrito de Cripple Creek",
@@ -3483,8 +3515,8 @@
     "country": "Estados Unidos",
     "country_code": "US",
     "continent": "North America",
-    "latitude": 38.74,
-    "longitude": -105.16,
+    "latitude": 38.746656,
+    "longitude": -105.178315,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1891–actualidad",
@@ -3498,7 +3530,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 3611,
+      "mindat_txt": "Cripple Creek Mining District, Teller County, Colorado, USA",
       "precision": "exacta"
     }
   },
@@ -3512,7 +3546,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-4073.html",
+    "external_url": "https://www.mindat.org/loc-12395.html",
     "is_featured_zone": false,
     "slug": "mindat-us-tristate-picher",
     "name": "Distrito Tri-State (Picher)",
@@ -3537,7 +3571,9 @@
       "Calcopirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 12395,
+      "mindat_txt": "Picher Field, Tri-State Mining District, USA",
       "precision": "exacta"
     }
   },
@@ -3550,7 +3586,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-480.html",
+    "external_url": "https://www.mindat.org/loc-571.html",
     "is_featured_zone": false,
     "slug": "mindat-ca-sudbury",
     "name": "Cuenca de Sudbury",
@@ -3575,7 +3611,9 @@
       "Platino"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 571,
+      "mindat_txt": "Sudbury District, Ontario, Canada",
       "precision": "exacta"
     }
   },
@@ -3588,7 +3626,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-595.html",
+    "external_url": "https://www.mindat.org/loc-581.html",
     "is_featured_zone": false,
     "slug": "mindat-ca-jeffrey",
     "name": "Mina Jeffrey (Asbestos)",
@@ -3598,8 +3636,8 @@
     "country": "Canadá",
     "country_code": "CA",
     "continent": "North America",
-    "latitude": 45.774,
-    "longitude": -71.946,
+    "latitude": 45.769722,
+    "longitude": -71.95,
     "mine_type": "open_pit",
     "status": "abandoned",
     "active_period": "1881–2012",
@@ -3612,7 +3650,9 @@
       "Wollastonita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 581,
+      "mindat_txt": "Jeffrey Mine, Val-des-Sources, Les Sources RCM, Estrie, Québec, Canada",
       "precision": "exacta"
     }
   },
@@ -3625,7 +3665,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-502.html",
+    "external_url": "https://www.mindat.org/loc-530.html",
     "is_featured_zone": false,
     "slug": "mindat-ca-bancroft",
     "name": "Distrito de Bancroft",
@@ -3635,8 +3675,8 @@
     "country": "Canadá",
     "country_code": "CA",
     "continent": "North America",
-    "latitude": 45.056,
-    "longitude": -77.855,
+    "latitude": 45.05,
+    "longitude": -77.85,
     "mine_type": "underground",
     "status": "historical",
     "active_period": "Siglo XX",
@@ -3650,7 +3690,9 @@
       "Biotita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 530,
+      "mindat_txt": "Town of Bancroft, Hastings County, Ontario, Canada",
       "precision": "exacta"
     }
   },
@@ -3662,7 +3704,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2332.html",
+    "external_url": "https://www.mindat.org/loc-2296.html",
     "is_featured_zone": false,
     "slug": "mindat-mx-charcas",
     "name": "Mina de Charcas",
@@ -3672,8 +3714,8 @@
     "country": "México",
     "country_code": "MX",
     "continent": "North America",
-    "latitude": 23.128,
-    "longitude": -101.114,
+    "latitude": 23.133333,
+    "longitude": -101.116667,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1574–actualidad",
@@ -3687,7 +3729,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2296,
+      "mindat_txt": "Charcas, Charcas Municipality, San Luis Potosí, Mexico",
       "precision": "exacta"
     }
   },
@@ -3700,7 +3744,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2314.html",
+    "external_url": "https://www.mindat.org/loc-2311.html",
     "is_featured_zone": false,
     "slug": "mindat-mx-santa-eulalia",
     "name": "Distrito de Santa Eulalia",
@@ -3710,8 +3754,8 @@
     "country": "México",
     "country_code": "MX",
     "continent": "North America",
-    "latitude": 28.598,
-    "longitude": -105.875,
+    "latitude": 28.598105,
+    "longitude": -105.88569,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1703–actualidad",
@@ -3725,7 +3769,9 @@
       "Yeso"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2311,
+      "mindat_txt": "Santa Eulalia Mining District, Aquiles Serdán Municipality, Chihuahua, Mexico",
       "precision": "exacta"
     }
   },
@@ -3739,7 +3785,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2324.html",
+    "external_url": "https://www.mindat.org/loc-2322.html",
     "is_featured_zone": false,
     "slug": "mindat-mx-guanajuato",
     "name": "Distrito de Guanajuato (Valenciana)",
@@ -3749,8 +3795,8 @@
     "country": "México",
     "country_code": "MX",
     "continent": "North America",
-    "latitude": 21.039,
-    "longitude": -101.258,
+    "latitude": 21.017745,
+    "longitude": -101.256269,
     "mine_type": "underground",
     "status": "museum",
     "active_period": "1548–actualidad",
@@ -3764,7 +3810,9 @@
       "Calcita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2322,
+      "mindat_txt": "Guanajuato, Guanajuato Municipality, Guanajuato, Mexico",
       "precision": "exacta"
     }
   },
@@ -3778,7 +3826,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2308.html",
+    "external_url": "https://www.mindat.org/loc-2287.html",
     "is_featured_zone": false,
     "slug": "mindat-mx-el-boleo",
     "name": "Mina El Boleo (Santa Rosalía)",
@@ -3788,8 +3836,8 @@
     "country": "México",
     "country_code": "MX",
     "continent": "North America",
-    "latitude": 27.345,
-    "longitude": -112.275,
+    "latitude": 27.328459,
+    "longitude": -112.298841,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1885–actualidad",
@@ -3803,7 +3851,9 @@
       "Yeso"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2287,
+      "mindat_txt": "Boleo District, Santa Rosalía, Mulegé Municipality, Baja California Sur, Mexico",
       "precision": "exacta"
     }
   },
@@ -3816,7 +3866,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-78.html",
+    "external_url": "https://www.mindat.org/loc-42.html",
     "is_featured_zone": false,
     "slug": "mindat-ar-capillitas",
     "name": "Minas Capillitas (Rodocrosita)",
@@ -3826,8 +3876,8 @@
     "country": "Argentina",
     "country_code": "AR",
     "continent": "South America",
-    "latitude": -27.367,
-    "longitude": -66.387,
+    "latitude": -27.345556,
+    "longitude": -66.380833,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1849–actualidad",
@@ -3841,7 +3891,9 @@
       "Galena"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 42,
+      "mindat_txt": "Capillitas mining district, Andalgalá, Andalgalá Department, Catamarca Province, Argentina",
       "precision": "exacta"
     }
   },
@@ -3854,7 +3906,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2916.html",
+    "external_url": "https://www.mindat.org/loc-16550.html",
     "is_featured_zone": false,
     "slug": "mindat-uy-artigas",
     "name": "Canteras de Artigas (Amatista)",
@@ -3864,8 +3916,8 @@
     "country": "Uruguay",
     "country_code": "UY",
     "continent": "South America",
-    "latitude": -30.733,
-    "longitude": -56.417,
+    "latitude": -30.416667,
+    "longitude": -56.466667,
     "mine_type": "quarry",
     "status": "active",
     "active_period": "Siglo XIX–actualidad",
@@ -3878,7 +3930,9 @@
       "Heulandita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 16550,
+      "mindat_txt": "Artigas, Artigas Department, Uruguay",
       "precision": "exacta"
     }
   },
@@ -3891,7 +3945,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-636.html",
+    "external_url": "https://www.mindat.org/loc-39272.html",
     "is_featured_zone": false,
     "slug": "mindat-cl-escondida",
     "name": "Mina La Escondida",
@@ -3901,8 +3955,8 @@
     "country": "Chile",
     "country_code": "CL",
     "continent": "South America",
-    "latitude": -24.267,
-    "longitude": -69.067,
+    "latitude": -24.27222,
+    "longitude": -69.068275,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1990–actualidad",
@@ -3916,7 +3970,9 @@
       "Pirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 39272,
+      "mindat_txt": "La Escondida Mine, Escondida, Antofagasta, Antofagasta Province, Antofagasta, Chile",
       "precision": "exacta"
     }
   },
@@ -3929,7 +3985,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-621.html",
+    "external_url": "https://www.mindat.org/loc-654.html",
     "is_featured_zone": false,
     "slug": "mindat-cl-chanarcillo",
     "name": "Distrito de Chañarcillo",
@@ -3954,7 +4010,9 @@
       "Pirargirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 654,
+      "mindat_txt": "Chañarcillo Mining District, Copiapó, Copiapó Province, Atacama, Chile",
       "precision": "exacta"
     }
   },
@@ -3967,7 +4025,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2607.html",
+    "external_url": "https://www.mindat.org/loc-2542.html",
     "is_featured_zone": false,
     "slug": "mindat-pe-pasto-bueno",
     "name": "Mina de Pasto Bueno",
@@ -3977,8 +4035,8 @@
     "country": "Perú",
     "country_code": "PE",
     "continent": "South America",
-    "latitude": -8.128,
-    "longitude": -77.882,
+    "latitude": -8.145,
+    "longitude": -77.852222,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1914–actualidad",
@@ -3992,7 +4050,9 @@
       "Pirita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2542,
+      "mindat_txt": "Pasto Bueno, Pampas District, Pallasca Province, Ancash, Peru",
       "precision": "exacta"
     }
   },
@@ -4005,7 +4065,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2606.html",
+    "external_url": "https://www.mindat.org/loc-7607.html",
     "is_featured_zone": false,
     "slug": "mindat-pe-mundo-nuevo",
     "name": "Mina Mundo Nuevo",
@@ -4029,7 +4089,9 @@
       "Rodocrosita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 7607,
+      "mindat_txt": "Mundo Nuevo Mine, Mundo Nuevo, Huamachuco, Sánchez Carrión Province, La Libertad, Peru",
       "precision": "exacta"
     }
   },
@@ -4043,7 +4105,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-407.html",
+    "external_url": "https://www.mindat.org/loc-24979.html",
     "is_featured_zone": false,
     "slug": "mindat-br-ouro-preto",
     "name": "Distrito de Ouro Preto (Topacio Imperial)",
@@ -4053,8 +4115,8 @@
     "country": "Brasil",
     "country_code": "BR",
     "continent": "South America",
-    "latitude": -20.385,
-    "longitude": -43.503,
+    "latitude": -20.429301,
+    "longitude": -43.636472,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "Siglo XVIII–actualidad",
@@ -4067,7 +4129,9 @@
       "Rutilo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 24979,
+      "mindat_txt": "Capão do Lana mine, Rodrigo Silva, Ouro Preto, Minas Gerais, Brazil",
       "precision": "exacta"
     }
   },
@@ -4080,7 +4144,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-402.html",
+    "external_url": "https://www.mindat.org/loc-418.html",
     "is_featured_zone": false,
     "slug": "mindat-br-galileia",
     "name": "Pegmatitas de Galiléia (Sapucaia)",
@@ -4090,8 +4154,8 @@
     "country": "Brasil",
     "country_code": "BR",
     "continent": "South America",
-    "latitude": -19.01,
-    "longitude": -41.54,
+    "latitude": -18.900833,
+    "longitude": -41.484444,
     "mine_type": "quarry",
     "status": "active",
     "active_period": "1940–actualidad",
@@ -4105,7 +4169,9 @@
       "Trifilita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 418,
+      "mindat_txt": "Sapucaia mine, Sapucaia do Norte, Galiléia, Minas Gerais, Brazil",
       "precision": "exacta"
     }
   },
@@ -4118,7 +4184,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-754.html",
+    "external_url": "https://www.mindat.org/loc-11330.html",
     "is_featured_zone": false,
     "slug": "mindat-co-chivor",
     "name": "Minas de Chivor (Esmeraldas)",
@@ -4128,8 +4194,8 @@
     "country": "Colombia",
     "country_code": "CO",
     "continent": "South America",
-    "latitude": 4.888,
-    "longitude": -73.37,
+    "latitude": 4.903611,
+    "longitude": -73.368889,
     "mine_type": "underground",
     "status": "active",
     "active_period": "Época precolombina–actualidad",
@@ -4143,7 +4209,9 @@
       "Calcita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 11330,
+      "mindat_txt": "Chivor Mine, Chivor, Boyacá Department, Colombia",
       "precision": "exacta"
     }
   },
@@ -4156,7 +4224,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-352.html",
+    "external_url": "https://www.mindat.org/loc-334.html",
     "is_featured_zone": false,
     "slug": "mindat-bo-huanuni",
     "name": "Mina de Huanuni (Posokoni)",
@@ -4166,8 +4234,8 @@
     "country": "Bolivia",
     "country_code": "BO",
     "continent": "South America",
-    "latitude": -18.289,
-    "longitude": -66.835,
+    "latitude": -18.284444,
+    "longitude": -66.833056,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1745–actualidad",
@@ -4181,7 +4249,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 334,
+      "mindat_txt": "Huanuni mine, Huanuni, Pantaleón Dalence Province, Oruro, Bolivia",
       "precision": "exacta"
     }
   },
@@ -4195,7 +4265,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2023.html",
+    "external_url": "https://www.mindat.org/loc-6854.html",
     "is_featured_zone": false,
     "slug": "mindat-in-wagholi",
     "name": "Canteras de Wagholi (Pune)",
@@ -4205,8 +4275,8 @@
     "country": "India",
     "country_code": "IN",
     "continent": "Asia",
-    "latitude": 18.583,
-    "longitude": 73.983,
+    "latitude": 18.61664,
+    "longitude": 73.991544,
     "mine_type": "quarry",
     "status": "active",
     "active_period": "Siglo XX–actualidad",
@@ -4220,7 +4290,9 @@
       "Calcita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 6854,
+      "mindat_txt": "Wagholi Quarries, Wagholi, Pune District, Pune Division, Maharashtra, India",
       "precision": "exacta"
     }
   },
@@ -4233,7 +4305,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2548.html",
+    "external_url": "https://www.mindat.org/loc-2533.html",
     "is_featured_zone": false,
     "slug": "mindat-pk-stak-nala",
     "name": "Pegmatitas de Stak Nala",
@@ -4243,8 +4315,8 @@
     "country": "Pakistán",
     "country_code": "PK",
     "continent": "Asia",
-    "latitude": 35.755,
-    "longitude": 75.048,
+    "latitude": 35.742222,
+    "longitude": 75.0425,
     "mine_type": "outcrop",
     "status": "active",
     "active_period": "1979–actualidad",
@@ -4258,7 +4330,9 @@
       "Topacio"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2533,
+      "mindat_txt": "Stak Nala, Haramosh Mountains, Roundu District, Gilgit-Baltistan, Pakistan",
       "precision": "exacta"
     }
   },
@@ -4271,7 +4345,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-51.html",
+    "external_url": "https://www.mindat.org/loc-4.html",
     "is_featured_zone": false,
     "slug": "mindat-af-paprok",
     "name": "Minas de Paprok (Nuristán)",
@@ -4281,8 +4355,8 @@
     "country": "Afganistán",
     "country_code": "AF",
     "continent": "Asia",
-    "latitude": 35.333,
-    "longitude": 70.917,
+    "latitude": 35.505556,
+    "longitude": 71.080556,
     "mine_type": "outcrop",
     "status": "active",
     "active_period": "1970–actualidad",
@@ -4296,7 +4370,9 @@
       "Albita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 4,
+      "mindat_txt": "Paprok, Kamdesh District, Nuristan, Afghanistan",
       "precision": "exacta"
     }
   },
@@ -4309,7 +4385,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2058.html",
+    "external_url": "https://www.mindat.org/loc-27261.html",
     "is_featured_zone": false,
     "slug": "mindat-id-grasberg",
     "name": "Mina de Grasberg",
@@ -4319,8 +4395,8 @@
     "country": "Indonesia",
     "country_code": "ID",
     "continent": "Asia",
-    "latitude": -4.053,
-    "longitude": 137.116,
+    "latitude": -4.056017,
+    "longitude": 137.113198,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1990–actualidad",
@@ -4334,7 +4410,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 27261,
+      "mindat_txt": "Grasberg Mine, Ertsberg Complex, Gunung Bijih District, Mimika Regency, Papua Province, Indonesia",
       "precision": "exacta"
     }
   },
@@ -4372,7 +4450,9 @@
       "Malaquita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 2214,
+      "mindat_txt": "Dzhezkazgan mining district, Karaganda Region, Kazakhstan",
       "precision": "exacta"
     }
   },
@@ -4385,7 +4465,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2943.html",
+    "external_url": "https://www.mindat.org/loc-193091.html",
     "is_featured_zone": false,
     "slug": "mindat-vn-luc-yen",
     "name": "Distrito de Luc Yen (Espinela y Rubí)",
@@ -4395,8 +4475,8 @@
     "country": "Vietnam",
     "country_code": "VN",
     "continent": "Asia",
-    "latitude": 22.115,
-    "longitude": 104.769,
+    "latitude": 22.0825,
+    "longitude": 104.748889,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1987–actualidad",
@@ -4410,7 +4490,9 @@
       "Calcita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 193091,
+      "mindat_txt": "Luc Yen Mine, Lục Yên District, Yên Bái Province, Vietnam",
       "precision": "exacta"
     }
   },
@@ -4422,7 +4504,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2441.html",
+    "external_url": "https://www.mindat.org/loc-5842.html",
     "is_featured_zone": false,
     "slug": "mindat-na-okorusu",
     "name": "Mina de Okorusu (Fluorita)",
@@ -4432,8 +4514,8 @@
     "country": "Namibia",
     "country_code": "NA",
     "continent": "Africa",
-    "latitude": -20.038,
-    "longitude": 16.737,
+    "latitude": -20.055322,
+    "longitude": 16.743266,
     "mine_type": "open_pit",
     "status": "historical",
     "active_period": "1988–2014",
@@ -4446,7 +4528,9 @@
       "Magnetita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 5842,
+      "mindat_txt": "Okorusu Mine, Otjiwarongo Constituency, Otjozondjupa Region, Namibia",
       "precision": "exacta"
     }
   },
@@ -4459,7 +4543,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2437.html",
+    "external_url": "https://www.mindat.org/loc-46238.html",
     "is_featured_zone": false,
     "slug": "mindat-na-brandberg",
     "name": "Macizo de Brandberg (Goboboseb)",
@@ -4483,7 +4567,9 @@
       "Heulandita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 46238,
+      "mindat_txt": "Brandberg Area, Dâures Constituency, Erongo Region, Namibia",
       "precision": "exacta"
     }
   },
@@ -4496,7 +4582,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2954.html",
+    "external_url": "https://www.mindat.org/loc-4341.html",
     "is_featured_zone": false,
     "slug": "mindat-zm-kabwe",
     "name": "Mina de Kabwe (Broken Hill)",
@@ -4506,8 +4592,8 @@
     "country": "Zambia",
     "country_code": "ZM",
     "continent": "Africa",
-    "latitude": -14.46,
-    "longitude": 28.43,
+    "latitude": -14.455284,
+    "longitude": 28.433597,
     "mine_type": "underground",
     "status": "abandoned",
     "active_period": "1906–1994",
@@ -4521,7 +4607,9 @@
       "Smithsonita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 4341,
+      "mindat_txt": "Kabwe Mine, Kabwe, Kabwe District, Central Province, Zambia",
       "precision": "exacta"
     }
   },
@@ -4534,7 +4622,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-4323.html",
+    "external_url": "https://www.mindat.org/loc-4322.html",
     "is_featured_zone": false,
     "slug": "mindat-cd-musonoi",
     "name": "Mina de Musonoi (Kolwezi)",
@@ -4544,8 +4632,8 @@
     "country": "RD del Congo",
     "country_code": "CD",
     "continent": "Africa",
-    "latitude": -10.71,
-    "longitude": 25.448,
+    "latitude": -10.71349,
+    "longitude": 25.445447,
     "mine_type": "open_pit",
     "status": "active",
     "active_period": "1940–actualidad",
@@ -4559,7 +4647,9 @@
       "Cuprita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 4322,
+      "mindat_txt": "Musonoi Mine, Kolwezi, Kolwezi mining district, Mutshatsha, Lualaba, DR Congo",
       "precision": "exacta"
     }
   },
@@ -4571,7 +4661,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-207.html",
+    "external_url": "https://www.mindat.org/loc-4631.html",
     "is_featured_zone": false,
     "slug": "mindat-au-coober-pedy",
     "name": "Campos de Ópalo de Coober Pedy",
@@ -4581,8 +4671,8 @@
     "country": "Australia",
     "country_code": "AU",
     "continent": "Oceania",
-    "latitude": -29.0135,
-    "longitude": 134.7544,
+    "latitude": -29.013056,
+    "longitude": 134.751389,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1915–actualidad",
@@ -4594,7 +4684,9 @@
       "Cuarzo"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 4631,
+      "mindat_txt": "Coober Pedy, Pastoral Unincorporated Area, South Australia, Australia",
       "precision": "exacta"
     }
   },
@@ -4607,7 +4699,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-206.html",
+    "external_url": "https://www.mindat.org/loc-11726.html",
     "is_featured_zone": false,
     "slug": "mindat-au-olympic-dam",
     "name": "Mina de Olympic Dam",
@@ -4617,8 +4709,8 @@
     "country": "Australia",
     "country_code": "AU",
     "continent": "Oceania",
-    "latitude": -30.438,
-    "longitude": 136.889,
+    "latitude": -30.44,
+    "longitude": 136.872778,
     "mine_type": "underground",
     "status": "active",
     "active_period": "1988–actualidad",
@@ -4632,7 +4724,9 @@
       "Baritina"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 11726,
+      "mindat_txt": "Olympic Dam Mine, Olympic Dam, Pastoral Unincorporated Area, South Australia, Australia",
       "precision": "exacta"
     }
   },
@@ -4645,7 +4739,7 @@
     "altitude_m": null,
     "geology": null,
     "access_notes": null,
-    "external_url": "https://www.mindat.org/loc-2476.html",
+    "external_url": "https://www.mindat.org/loc-15250.html",
     "is_featured_zone": false,
     "slug": "mindat-nz-tui",
     "name": "Mina Tui (Te Aroha)",
@@ -4655,8 +4749,8 @@
     "country": "Nueva Zelanda",
     "country_code": "NZ",
     "continent": "Oceania",
-    "latitude": -37.52,
-    "longitude": 175.73,
+    "latitude": -37.519551,
+    "longitude": 175.72995,
     "mine_type": "underground",
     "status": "abandoned",
     "active_period": "1884–1973",
@@ -4670,7 +4764,9 @@
       "Linarita"
     ],
     "metadata": {
-      "source": "curated-world",
+      "source": "mindat-v1",
+      "mindat_loc_id": 15250,
+      "mindat_txt": "Tui Mine, Te Aroha, Matamata-Piako District, Waikato Region, New Zealand",
       "precision": "exacta"
     }
   }
