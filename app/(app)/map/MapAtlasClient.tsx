@@ -44,8 +44,8 @@ import {
 } from '@/lib/geo/sierra-minera-seed'
 import type { GlobePin } from '@/components/map/WorldGlobe3D'
 
-const ORBITAL_DIVE_TOTAL_MS = 5000
-const ORBITAL_DIVE_POST_PEAK_MS = 2080
+const ORBITAL_DIVE_TOTAL_MS = 5400
+const ORBITAL_DIVE_POST_PEAK_MS = 2050
 import type { BaseLayerKey, LaUnionLayersConfig, MapMarkerItem } from '@/components/map/InteractiveLeafletMap'
 import OrbitalDescentOverlay, { prewarmCloudNoise } from '@/components/map/OrbitalDescentOverlay'
 import AddMineModal from '@/components/map/AddMineModal'
@@ -615,7 +615,7 @@ export default function MapAtlasClient({
     // Garantiza que el relevo Globo -> Satélite ocurra aunque WebGL falle en un dispositivo restringido
     diveSafetyTimerRef.current = setTimeout(() => {
       handleDivePeak()
-    }, 3400)
+    }, 4100)
 
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
       mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -661,7 +661,7 @@ export default function MapAtlasClient({
 
     diveSafetyTimerRef.current = setTimeout(() => {
       handleDivePeak()
-    }, 3400)
+    }, 4100)
 
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
       mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -701,7 +701,7 @@ export default function MapAtlasClient({
 
     diveSafetyTimerRef.current = setTimeout(() => {
       handleDivePeak()
-    }, 3400)
+    }, 4100)
 
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
       mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -717,7 +717,7 @@ export default function MapAtlasClient({
     if (!orbitalDiveRef.current) return
     diveSafetyTimerRef.current = setTimeout(() => {
       handleDivePeak()
-    }, 4800)
+    }, 5200)
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
       mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }

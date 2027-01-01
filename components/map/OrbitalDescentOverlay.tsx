@@ -170,7 +170,7 @@ uniform float uProgress;
 
 void main() {
   float t = clamp(uProgress, 0.0, 1.0);
-  if (t <= 0.18 || t >= 0.62) {
+  if (t <= 0.12 || t >= 0.66) {
     gl_FragColor = vec4(0.0);
     return;
   }
@@ -179,8 +179,8 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / refRes;
   float r = length(uv);
 
-  // Leve deriva aerodinámica natural al rozar la alta atmósfera
-  float swayAmp = sin(t * 3.14159265) * 0.012;
+  // Leve deriva aerodinámica natural al atravesar el bloque inicial de nubes
+  float swayAmp = sin(clamp((t - 0.12) / 0.52, 0.0, 1.0) * 3.14159265) * 0.014;
   vec2 camSway = vec2(sin(t * 4.4), cos(t * 3.3)) * swayAmp;
   vec3 rd = normalize(vec3((uv + camSway) * 1.22, 1.0));
 
@@ -192,39 +192,93 @@ void main() {
   vec3 accumPremul = vec3(0.0);
   float transmittance = 1.0;
 
-  // 1. Dispersión óptica atmosférica Rayleigh + Mie temprana al rozar el limbo superior
-  if (t > 0.20 && t < 0.60 && transmittance > 0.004) {
-    float atmoEnv = smoothstep(0.20, 0.42, t) * (1.0 - smoothstep(0.46, 0.60, t));
-    float limb = smoothstep(0.08, 0.94, r);
+  float camZ = smoothstep(0.14, 0.64, t) * 2.65;
+
+  // 1. Dispersión óptica atmosférica Rayleigh + Mie que acompaña el bloque inicial (limpio desde t = 0.64)
+  if (t > 0.14 && t < 0.64 && transmittance > 0.004) {
+    float atmoEnv = smoothstep(0.14, 0.36, t) * (1.0 - smoothstep(0.52, 0.64, t));
+    float limb = smoothstep(0.06, 0.94, r);
 
     vec3 deepCobalt = vec3(0.08, 0.32, 0.72);
     vec3 cerulean = vec3(0.28, 0.61, 0.96);
     vec3 mieGlow = vec3(0.87, 0.95, 1.0);
 
     vec3 skyCol = mix(cerulean, deepCobalt, 0.35 + 0.45 * (1.0 - limb));
-    skyCol = mix(skyCol, mieGlow, clamp(sunSpot * 0.62 + limb * sunAlign * 0.34, 0.0, 0.90));
+    skyCol = mix(skyCol, mieGlow, clamp(sunSpot * 0.62 + limb * sunAlign * 0.36, 0.0, 0.92));
 
-    float skyAlpha = atmoEnv * clamp(0.10 + 0.44 * pow(limb, 1.35) + 0.12 * sunSpot, 0.0, 0.56);
+    float skyAlpha = atmoEnv * clamp(0.12 + 0.48 * pow(limb, 1.32) + 0.14 * sunSpot, 0.0, 0.62);
     accumPremul += transmittance * skyCol * skyAlpha;
     transmittance *= (1.0 - skyAlpha);
   }
 
-  // 2. Capa alta y sutil de cirros fibrosos que acompaña a las nubes del globo inicial (sin capa tardía antes del mapa)
-  float camZ = smoothstep(0.22, 0.56, t) * 2.10;
-  float cirrusZ = 1.25;
-  if (camZ < cirrusZ + 0.26 && t > 0.24 && t < 0.52 && transmittance > 0.004) {
+  // 2. Capa alta y abundante de cirros fibrosos iniciales
+  float cirrusZ = 0.84;
+  if (camZ < cirrusZ + 0.34 && t > 0.14 && t < 0.50 && transmittance > 0.004) {
     float dzC = cirrusZ - camZ;
-    float cEnv = smoothstep(0.24, 0.34, t) * smoothstep(-0.24, 0.10, dzC) * (1.0 - smoothstep(0.45, 0.52, t));
+    float cEnv = smoothstep(0.14, 0.25, t) * smoothstep(-0.32, 0.10, dzC) * (1.0 - smoothstep(0.42, 0.50, t));
     if (cEnv > 0.005) {
       float projC = max(0.10, dzC + 0.24);
       vec2 cUv = (rd.xy / rd.z) * (projC * 0.56) + vec2(0.17, 0.31);
       vec4 cn1 = texture2D(uNoise, cUv);
       vec4 cn2 = texture2D(uNoise, cUv * 2.6 + vec2(cn1.b * 0.05, -0.19));
-      float wisps = smoothstep(0.48, 0.85, cn1.a * 0.70 + cn2.b * 0.30);
-      float cAlpha = clamp(wisps * cEnv * 0.50, 0.0, 0.56);
+      float wisps = smoothstep(0.42, 0.82, cn1.a * 0.70 + cn2.b * 0.30);
+      float cAlpha = clamp(wisps * cEnv * 0.62, 0.0, 0.66);
       vec3 cCol = mix(vec3(0.82, 0.91, 0.99), vec3(0.99, 0.995, 1.0), 0.45 + 0.55 * sunAlign);
       accumPremul += transmittance * cCol * cAlpha;
       transmittance *= (1.0 - cAlpha);
+    }
+  }
+
+  // 3. Bloque inicial frondoso de 3 capas de cúmulos en paralaje (termina limpio en t = 0.64, cero nubes tardías)
+  if (t > 0.18 && t < 0.64 && transmittance > 0.004) {
+    float openProgress = smoothstep(0.52, 0.64, t);
+    float blockEnv = smoothstep(0.18, 0.29, t) * (1.0 - smoothstep(0.56, 0.64, t));
+
+    for (int i = 0; i < 3; i++) {
+      if (transmittance <= 0.004) break;
+      float fi = float(i);
+      float h = fi / 2.0;
+      float sliceZ = 1.15 + fi * 0.365;
+      float dz = sliceZ - camZ;
+
+      if (dz > -0.28 && dz < 1.95) {
+        float sliceEnv = smoothstep(-0.28, 0.08, dz) * (1.0 - smoothstep(1.30, 1.95, dz)) * blockEnv;
+        float proj = max(0.095, dz + 0.20);
+        vec2 offset = vec2(fi * 0.382 + 0.11, fi * 0.618 + 0.27);
+        vec2 pUv = (rd.xy / rd.z) * (proj * 0.50) + offset;
+
+        vec4 nBase = texture2D(uNoise, pUv);
+        vec4 nDet = texture2D(uNoise, pUv * 3.0 + vec2(nBase.g * 0.06, -nBase.b * 0.06));
+        float rawCloud = nBase.r * 0.66 + nBase.g * 0.34;
+        float eroded = rawCloud - (1.0 - nDet.b) * 0.22 - (1.0 - nDet.g) * 0.08;
+
+        float threshold = mix(0.22, 0.30, h);
+        if (openProgress > 0.001) {
+          float holeRadius = openProgress * (0.38 + h * 0.72);
+          float raggedDist = r + (nBase.g - 0.5) * 0.28 + (nDet.b - 0.5) * 0.12;
+          float clearing = 1.0 - smoothstep(holeRadius * 0.36, holeRadius + 0.28, raggedDist);
+          threshold += clearing * 0.68;
+        }
+
+        float density = smoothstep(threshold, threshold + 0.34, eroded);
+        if (density > 0.004) {
+          vec4 nSun = texture2D(uNoise, pUv + sunDir * 0.042);
+          float sunOcc = max(0.0, (nSun.r * 0.68 + nSun.g * 0.32) - threshold);
+          float beer = exp(-sunOcc * 3.1) * (1.0 - h * 0.36);
+          float powder = 1.0 - exp(-density * 3.8);
+          float directLight = clamp(beer * (0.45 + 0.74 * powder) + 0.14 * sunAlign, 0.0, 1.0);
+
+          vec3 baseShadow = mix(vec3(0.62, 0.73, 0.85), vec3(0.46, 0.57, 0.70), h);
+          vec3 sunlitTop = vec3(1.0, 0.994, 0.982);
+          vec3 cloudCol = mix(baseShadow, sunlitTop, smoothstep(0.08, 0.86, directLight));
+          float silverRim = (1.0 - smoothstep(0.0, 0.34, density)) * beer;
+          cloudCol += vec3(0.14, 0.15, 0.16) * silverRim;
+
+          float stepAlpha = clamp(density * sliceEnv * 0.78, 0.0, 0.86);
+          accumPremul += transmittance * clamp(cloudCol, 0.0, 1.0) * stepAlpha;
+          transmittance *= (1.0 - stepAlpha);
+        }
+      }
     }
   }
 
@@ -278,17 +332,38 @@ function start2DFallback(
     const t = getProgress()
     ctx.clearRect(0, 0, width, height)
 
-    if (t >= 0.20 && t <= 0.60) {
+    if (t >= 0.14 && t <= 0.64) {
       const cx = width * 0.5
       const cy = height * 0.5
       const diag = Math.hypot(cx, cy)
-      const atmoEnv = smoothstepJS(0.20, 0.42, t) * (1 - smoothstepJS(0.46, 0.60, t))
+      const atmoEnv = smoothstepJS(0.14, 0.36, t) * (1 - smoothstepJS(0.52, 0.64, t))
       const grad = ctx.createRadialGradient(cx, cy, diag * 0.14, cx, cy, diag * 1.05)
-      grad.addColorStop(0, `rgba(60, 152, 255, ${(0.10 * atmoEnv).toFixed(3)})`)
-      grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.38 * atmoEnv).toFixed(3)})`)
-      grad.addColorStop(1, `rgba(176, 224, 255, ${(0.56 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(0, `rgba(60, 152, 255, ${(0.12 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.42 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(1, `rgba(176, 224, 255, ${(0.62 * atmoEnv).toFixed(3)})`)
       ctx.fillStyle = grad
       ctx.fillRect(0, 0, width, height)
+    }
+
+    if (t >= 0.20 && t <= 0.63) {
+      const cx = width * 0.5
+      const cy = height * 0.5
+      const baseR = Math.max(width, height) * 0.24
+      const wispEnv = smoothstepJS(0.20, 0.34, t) * (1 - smoothstepJS(0.50, 0.63, t))
+      for (let i = 0; i < 6; i++) {
+        const ang = i * 1.047 + t * 0.35
+        const dist = baseR * (0.45 + (i % 3) * 0.28 + (t - 0.2) * 1.4)
+        const px = cx + Math.cos(ang) * dist
+        const py = cy + Math.sin(ang) * dist
+        const pr = baseR * (0.55 + (i % 2) * 0.25 + (t - 0.2) * 0.85)
+        const g = ctx.createRadialGradient(px, py, pr * 0.08, px, py, pr)
+        g.addColorStop(0, `rgba(244, 249, 255, ${(0.46 * wispEnv).toFixed(3)})`)
+        g.addColorStop(1, 'rgba(220, 236, 252, 0)')
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.arc(px, py, pr, 0, Math.PI * 2)
+        ctx.fill()
+      }
     }
 
     if (t < 1) {

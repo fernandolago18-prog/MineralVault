@@ -369,7 +369,7 @@ export default function WorldGlobe3D({
     active: false,
     id: '',
     startMs: 0,
-    durationMs: 3400,
+    durationMs: 3900,
     startDir: new THREE.Vector3(0, 0, 1),
     endDir: new THREE.Vector3(0, 0, 1),
     approachTangent: new THREE.Vector3(0, -1, 0),
@@ -440,7 +440,7 @@ export default function WorldGlobe3D({
       id: target.id,
       // 0 arranca el reloj en el primer frame realmente pintado (evita saltos en móvil tras montar WebGL)
       startMs: 0,
-      durationMs: 3400,
+      durationMs: 3900,
       startDir,
       endDir,
       approachTangent,
@@ -753,22 +753,24 @@ export default function WorldGlobe3D({
           vec3 rayleigh = mix(deepAtmo, midSky, smoothstep(0.0, 0.64, limb));
           rayleigh = mix(rayleigh, horizonGlow, smoothstep(0.50, 1.0, limb));
 
-          // Sistemas frontales de nubes 3D con domain-warping ligero (3 octavas para 60fps en móvil)
-          vec3 q = vSpherePos * 4.8 + vec3(uTime * 0.008, -uTime * 0.004, 0.0);
+          // Sistemas frontales abundantes de nubes 3D con doble escala (frontales + cúmulos)
+          vec3 q = vSpherePos * 5.2 + vec3(uTime * 0.008, -uTime * 0.004, 0.0);
           float warp = valueNoise3(q * 0.9) * 0.65 + valueNoise3(q * 1.9 + vec3(4.2)) * 0.35;
           float f = cloudFbm3(q + vec3(warp * 1.15));
-          float cloudMask = smoothstep(0.45, 0.72, f);
+          float detail = valueNoise3(q * 2.25 + vec3(7.1, -3.4, 2.8));
+          float fRich = f * 0.78 + detail * 0.28;
+          float cloudMask = smoothstep(0.35, 0.66, fRich);
 
           vec3 sunView = normalize(vec3(0.42, 0.52, 0.74));
-          float sunLit = clamp(dot(n, sunView) * 0.5 + 0.52, 0.28, 1.0);
-          vec3 cloudShadow = vec3(0.58, 0.71, 0.86);
-          vec3 cloudTop = vec3(0.98, 0.99, 1.0);
-          vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.47, 0.76, f) * sunLit);
+          float sunLit = clamp(dot(n, sunView) * 0.5 + 0.54, 0.30, 1.0);
+          vec3 cloudShadow = vec3(0.55, 0.69, 0.85);
+          vec3 cloudTop = vec3(1.0, 0.996, 0.988);
+          vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.38, 0.72, fRich) * sunLit);
 
-          float atmoAlpha = uReentry * mix(0.28, 0.94, limb);
-          float cloudAlpha = uReentry * cloudMask * 0.86;
-          float outAlpha = clamp(atmoAlpha + cloudAlpha * (1.0 - atmoAlpha * 0.32), 0.0, 0.97);
-          vec3 outCol = mix(rayleigh, cloudCol, clamp(cloudMask * 0.88, 0.0, 1.0));
+          float atmoAlpha = uReentry * mix(0.32, 0.95, limb);
+          float cloudAlpha = uReentry * cloudMask * 0.96;
+          float outAlpha = clamp(atmoAlpha + cloudAlpha * (1.0 - atmoAlpha * 0.28), 0.0, 0.98);
+          vec3 outCol = mix(rayleigh, cloudCol, clamp(cloudMask * 0.93, 0.0, 1.0));
 
           gl_FragColor = vec4(outCol, outAlpha);
         }
@@ -1088,8 +1090,8 @@ export default function WorldGlobe3D({
         camera.fov = dive.startFov + 11.5 * fovRush
         camera.updateProjectionMatrix()
 
-        // Velo atmosférico y nubes 3D retrasados para mantener continentes nítidos durante el acercamiento orbital
-        reentryMat.uniforms.uReentry.value = smoothstep(0.36, 0.86, progress)
+        // Nubes planetarias 3D más tempranas y duraderas durante el acercamiento orbital
+        reentryMat.uniforms.uReentry.value = smoothstep(0.14, 0.68, progress)
         vectorFade = 1 - smoothstep(0.45, 0.80, progress)
         const pinRetract = smoothstep(0.46, 0.78, progress)
         effectivePinScale = basePinScale * (1 - 0.85 * pinRetract)
