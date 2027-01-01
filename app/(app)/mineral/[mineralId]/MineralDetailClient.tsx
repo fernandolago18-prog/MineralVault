@@ -2,9 +2,9 @@
 
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { ChevronRight, MapPin, Star, Camera } from 'lucide-react'
+import { ChevronRight, MapPin, Star, Camera, Maximize2, X } from 'lucide-react'
 import { getDriveImageUrl } from '@/lib/images'
 import { getSafeHttpUrl } from '@/lib/security/validation'
 import type { Mineral, CollectionItem, SpecimenPhoto } from '@/types/database'
@@ -80,6 +80,16 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
   const [loading, setLoading] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+
+  useEffect(() => {
+    if (!lightboxOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [lightboxOpen])
 
   const supabase = createClient()
   const isOwned = collectionItems.length > 0
@@ -211,6 +221,9 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
   const coverImageUrl = userCoverPhoto 
     ? getDriveImageUrl(userCoverPhoto, 800) 
     : (mineral.thumbnail_url || null)
+  const fullCoverImageUrl = userCoverPhoto
+    ? getDriveImageUrl(userCoverPhoto, 's0')
+    : (mineral.thumbnail_url || null)
   
   const isUserPhoto = Boolean(userCoverPhoto)
 
@@ -227,7 +240,30 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
           position: 'relative',
         }}
       >
-        <div style={{ position: 'relative', width: '100%', height: '240px', overflow: 'hidden' }}>
+        <div
+          onClick={() => setLightboxOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setLightboxOpen(true)
+            }
+          }}
+          title="Ver foto completa"
+          style={{
+            position: 'relative',
+            width: '100%',
+            minHeight: '220px',
+            maxHeight: '420px',
+            background: 'var(--bg-void)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            overflow: 'hidden',
+          }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={coverImageUrl}
@@ -239,7 +275,15 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
                 (e.currentTarget as HTMLImageElement).src = mineral.thumbnail_url
               }
             }}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', imageOrientation: 'from-image' }}
+            style={{
+              width: '100%',
+              height: 'auto',
+              maxHeight: '420px',
+              objectFit: 'contain',
+              objectPosition: 'center',
+              display: 'block',
+              imageOrientation: 'from-image',
+            }}
           />
           <div style={{
             position: 'absolute', top: '10px', left: '10px',
@@ -266,6 +310,24 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
             ) : (
               <span>Foto de archivo</span>
             )}
+          </div>
+          <div style={{
+            position: 'absolute', bottom: '10px', right: '10px',
+            background: 'rgba(14, 14, 18, 0.8)',
+            backdropFilter: 'blur(6px)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-xs)',
+            padding: '3px 8px',
+            fontSize: '0.65rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            zIndex: 2,
+          }}>
+            <Maximize2 size={11} />
+            <span>Ampliar</span>
           </div>
         </div>
       </div>
@@ -737,6 +799,57 @@ export default function MineralDetailClient({ mineral, collectionItems: initialI
       {toast && (
         <div className="toast-container">
           <div className="toast toast-success">{toast}</div>
+        </div>
+      )}
+
+      {/* Lightbox */}
+      {lightboxOpen && fullCoverImageUrl && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 200,
+            background: 'rgba(0,0,0,0.92)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '2rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Cerrar vista ampliada"
+            style={{
+              position: 'absolute', top: '1.5rem', right: '1.5rem',
+              background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white',
+              borderRadius: '50%', width: '40px', height: '40px', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <X size={20} />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={fullCoverImageUrl}
+            alt={`Foto completa de ${mineral.name_es || mineral.name}`}
+            referrerPolicy="no-referrer"
+            style={{
+              maxWidth: '92vw',
+              maxHeight: '88vh',
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-md)',
+              boxShadow: 'var(--shadow-lg)',
+              imageOrientation: 'from-image',
+            }}
+            onClick={e => e.stopPropagation()}
+            onError={e => {
+              const target = e.currentTarget
+              if (userCoverPhoto) {
+                const fallback = getDriveImageUrl(userCoverPhoto, 1600)
+                if (target.src !== fallback) {
+                  target.src = fallback
+                }
+              }
+            }}
+          />
         </div>
       )}
 

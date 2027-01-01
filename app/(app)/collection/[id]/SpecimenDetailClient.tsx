@@ -512,20 +512,37 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
         {/* ── Right: Edit form ── */}
         <div className="detail-sidebar">
           {/* Preview */}
-          <div style={{
-            height: '200px', borderRadius: 'var(--radius-lg)',
-            overflow: 'hidden', marginBottom: '1.25rem',
-            background: 'linear-gradient(135deg, rgba(124,58,237,0.1), rgba(6,182,212,0.05))',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
+          <div
+            onClick={() => primaryPhoto && setLightbox(primaryPhoto)}
+            style={{
+              minHeight: '200px',
+              maxHeight: '380px',
+              borderRadius: 'var(--radius-lg)',
+              overflow: 'hidden',
+              marginBottom: '1.25rem',
+              background: 'var(--bg-void)',
+              border: '1px solid var(--border-subtle)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: primaryPhoto ? 'pointer' : 'default',
+            }}
+          >
             {primaryPhoto ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={getDriveImageUrl(primaryPhoto.drive_thumb_url || primaryPhoto.drive_file_id, 600)}
+                src={getDriveImageUrl(primaryPhoto.drive_thumb_url || primaryPhoto.drive_file_id, 800)}
                 alt={mineral.name}
                 referrerPolicy="no-referrer"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', imageOrientation: 'from-image' }}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '380px',
+                  objectFit: 'contain',
+                  objectPosition: 'center',
+                  display: 'block',
+                  imageOrientation: 'from-image',
+                }}
                 onError={e => { (e.target as HTMLImageElement).src = '/placeholder-mineral.svg' }}
               />
             ) : (
@@ -684,15 +701,15 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={getDriveImageUrl(lightbox.drive_file_id || lightbox.drive_thumb_url, 's0')}
+            src={getDriveImageUrl(lightbox.drive_thumb_url || lightbox.drive_file_id, 's0')}
             alt={lightbox.caption ?? 'Foto del mineral'}
             referrerPolicy="no-referrer"
-            style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)' }}
+            style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', imageOrientation: 'from-image' }}
             onClick={e => e.stopPropagation()}
             onError={e => {
               // Si la resolución original fallara, intentar con w1600
               const target = e.currentTarget
-              const fallback = getDriveImageUrl(lightbox.drive_file_id || lightbox.drive_thumb_url, 1600)
+              const fallback = getDriveImageUrl(lightbox.drive_thumb_url || lightbox.drive_file_id, 1600)
               if (target.src !== fallback) {
                 target.src = fallback
               }
