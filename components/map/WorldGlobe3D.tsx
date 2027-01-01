@@ -259,6 +259,7 @@ export default function WorldGlobe3D({
   const countryLabelRefs = useRef<Record<string, HTMLSpanElement | null>>({})
   const highResTextureRef = useRef(false)
   const [autoRotateEnabled, setAutoRotateEnabled] = useState(true)
+  const [webglUnavailable, setWebglUnavailable] = useState(false)
   const autoRotateRef = useRef(true)
   const [hoverInfo, setHoverInfo] = useState<{
     x: number
@@ -339,6 +340,7 @@ export default function WorldGlobe3D({
         controls.enabled = true
       }
       if (cam) {
+        cam.up.set(0, 1, 0)
         const baseFov = getBaseFov(cam.aspect || 1)
         if (Math.abs(cam.fov - baseFov) > 0.05) {
           cam.fov = baseFov
@@ -491,11 +493,21 @@ export default function WorldGlobe3D({
     camera.lookAt(0, 0, 0)
     cameraRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance',
-    })
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
+    } catch (err) {
+      console.warn('[WorldGlobe3D WebGL unavailable]:', err)
+      queueMicrotask(() => setWebglUnavailable(true))
+      if (diveTargetRef.current) {
+        onDivePeakRef.current?.()
+      }
+      return
+    }
     renderer.setSize(width, heightPx)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -652,7 +664,7 @@ export default function WorldGlobe3D({
           vec3 cloudTop = vec3(0.98, 0.99, 1.0);
           vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.47, 0.76, f) * sunLit);
 
-          float atmoAlpha = uReentry * mix(0.52, 0.95, limb);
+          float atmoAlpha = uReentry * mix(0.28, 0.94, limb);
           float cloudAlpha = uReentry * cloudMask * 0.86;
           float outAlpha = clamp(atmoAlpha + cloudAlpha * (1.0 - atmoAlpha * 0.32), 0.0, 0.97);
           vec3 outCol = mix(rayleigh, cloudCol, clamp(cloudMask * 0.88, 0.0, 1.0));
@@ -876,6 +888,9 @@ export default function WorldGlobe3D({
     const diveQuat = new THREE.Quaternion()
     const identityQuat = new THREE.Quaternion()
     const stepQuat = new THREE.Quaternion()
+    const bankQuat = new THREE.Quaternion()
+    const defaultUp = new THREE.Vector3(0, 1, 0)
+    const diveUp = new THREE.Vector3(0, 1, 0)
     const diveCurrentDir = new THREE.Vector3()
     const diveLookAt = new THREE.Vector3()
     const goldColor = new THREE.Color(0xc5a059)
@@ -914,50 +929,64 @@ export default function WorldGlobe3D({
         }
         const progress = Math.min(1, (now - dive.startMs) / dive.durationMs)
 
-        // Rotación suave + arco de planeo orbital oblicuo para ver la curvatura luminosa de la Tierra
-        const rotT = Math.min(1, progress / 0.62)
-        const rotEased = easeOutCubic(rotT)
+        // Fase 1: alineación orbital suave y trayectoria curva sobre el horizonte terrestre
+        const rotT = Math.min(1, progress / 0.58)
+        const rotEased = 0.38 * easeInOutCubic(rotT) + 0.62 * easeOutCubic(rotT)
         diveQuat.setFromUnitVectors(dive.startDir, dive.endDir)
         stepQuat.slerpQuaternions(identityQuat, diveQuat, rotEased)
         diveCurrentDir.copy(dive.startDir).applyQuaternion(stepQuat).normalize()
 
         const extraArc =
-          Math.sin(Math.min(1, progress / 0.84) * Math.PI) *
-          0.22 *
-          (1 - Math.min(1, dive.startAngle / 0.85))
+          Math.sin(Math.min(1, progress / 0.80) * Math.PI) *
+          0.25 *
+          (1 - Math.min(1, dive.startAngle / 1.05))
         if (extraArc > 0.0001) {
           diveCurrentDir.addScaledVector(dive.approachTangent, extraArc).normalize()
         }
 
-        // Descenso exponencial continuo hasta baja órbita sobre la capa de nubes 3D (r = 1.024)
-        const zoomEased = easeInOutCubic(progress)
-        const radius = dive.startRadius * Math.pow(1.024 / dive.startRadius, zoomEased)
+        // Fase 2: caída orbital acelerada en dos etapas (crucero alto -> picado gravitacional hacia la atmósfera)
+        const plunge = smoothstep(0.04, 0.90, progress)
+        const zoomEased = Math.pow(plunge, 1.48)
+        const radius = dive.startRadius * Math.pow(1.016 / dive.startRadius, zoomEased)
         camera.position.copy(diveCurrentDir).multiplyScalar(radius)
 
-        // La mirada enfoca oblicuamente hacia la mina mostrando el horizonte azul y converge a nadir vertical al entrar en las nubes
-        const lookBlend = Math.sin(Math.min(1, progress / 0.86) * Math.PI * 0.5)
-        diveLookAt.copy(dive.endDir).multiplyScalar(0.82 * lookBlend)
+        // Mirada oblicua rozando el horizonte luminoso que gira a nadir vertical justo antes de entrar en las nubes
+        const targetPull = smoothstep(0.10, 0.82, progress)
+        const horizonGlance = Math.sin(smoothstep(0.16, 0.78, progress) * Math.PI)
+        diveLookAt
+          .copy(dive.endDir)
+          .multiplyScalar(0.92 * targetPull)
+          .addScaledVector(dive.approachTangent, -0.16 * horizonGlance)
+
+        // Ligero alabeo de nave orbital (~3.9°) que se nivela a 0° antes de la entrada nubosa
+        const bankAngle = Math.sin(smoothstep(0.08, 0.76, progress) * Math.PI) * 0.068
+        bankQuat.setFromAxisAngle(diveCurrentDir, bankAngle)
+        diveUp.copy(defaultUp).applyQuaternion(bankQuat)
+        camera.up.copy(diveUp)
         camera.lookAt(diveLookAt)
 
-        camera.fov = dive.startFov + 16 * zoomEased
+        // Aumento tardío de FOV solo en el tramo de picado atmosférico (evita distorsión ojo de pez en el espacio)
+        const fovRush = smoothstep(0.42, 0.94, progress)
+        camera.fov = dive.startFov + 11.5 * fovRush
         camera.updateProjectionMatrix()
 
-        // Activar progresivamente atmósfera Rayleigh + sistemas reales de nubes 3D y retraer pines 3D
-        reentryMat.uniforms.uReentry.value = smoothstep(0.06, 0.72, progress)
-        const pinRetract = smoothstep(0.30, 0.68, progress)
+        // Velo atmosférico y nubes 3D retrasados para mantener continentes nítidos durante el acercamiento orbital
+        reentryMat.uniforms.uReentry.value = smoothstep(0.36, 0.86, progress)
+        const pinRetract = smoothstep(0.46, 0.78, progress)
         pinsGroup.scale.setScalar(1 - 0.095 * pinRetract)
         if (pulseRingMatRef.current) {
           pulseRingMatRef.current.opacity *= 1 - pinRetract
         }
 
+        const rimT = smoothstep(0.20, 0.90, progress)
         atmosMat.uniforms.glowIntensity.value =
-          1.0 + Math.pow(Math.sin(Math.min(1, progress) * Math.PI * 0.9), 0.7) * 2.4
-        if (progress < 0.45) {
-          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, progress / 0.45)
+          1.0 + Math.pow(Math.sin(rimT * Math.PI * 0.92), 0.75) * 2.4
+        if (rimT < 0.45) {
+          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, rimT / 0.45)
         } else {
-          atmosMat.uniforms.glowColor.value.copy(skyBlueColor).lerp(cyanAtmoColor, (progress - 0.45) / 0.55)
+          atmosMat.uniforms.glowColor.value.copy(skyBlueColor).lerp(cyanAtmoColor, (rimT - 0.45) / 0.55)
         }
-        stars.scale.setScalar(1.0 + zoomEased * 0.12)
+        stars.scale.setScalar(1.0 + zoomEased * 0.14)
 
         if (progress >= 0.86 && !dive.peaked) {
           dive.peaked = true
@@ -967,6 +996,7 @@ export default function WorldGlobe3D({
         if (progress >= 1 && !dive.completed) {
           dive.completed = true
           dive.active = false
+          camera.up.set(0, 1, 0)
           onDiveCompleteRef.current?.()
         }
       } else {
@@ -1048,6 +1078,11 @@ export default function WorldGlobe3D({
       clickableMeshesRef.current = []
       for (const d of disposables) {
         d.dispose()
+      }
+      try {
+        renderer.forceContextLoss()
+      } catch {
+        // Ignore context loss errors during teardown
       }
       renderer.dispose()
       globeTextureRef.current = null
@@ -1168,6 +1203,39 @@ export default function WorldGlobe3D({
   return (
     <div style={{ position: 'relative', width: '100%', height, background: 'radial-gradient(circle at 50% 45%, #111522 0%, #07080c 72%)', overflow: 'hidden', touchAction: 'none' }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', touchAction: 'none' }} />
+
+      {webglUnavailable && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 20,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.75rem',
+            padding: '1.5rem',
+            textAlign: 'center',
+            background: 'radial-gradient(circle at 50% 45%, #111522 0%, #07080c 72%)',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>
+            El globo 3D (WebGL) no está disponible en este momento
+          </p>
+          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', maxWidth: '340px', margin: 0 }}>
+            Puedes continuar usando el mapa mundial 2D o abrir directamente la Sierra Minera de La Unión.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={onOpenSierraMinera}
+          >
+            Abrir Sierra Minera
+          </button>
+        </div>
+      )}
 
       {/* Projected continent & country labels (60fps DOM-updated) */}
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 4 }}>

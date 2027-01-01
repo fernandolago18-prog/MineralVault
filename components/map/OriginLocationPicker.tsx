@@ -6,7 +6,7 @@ import { MapPin, ChevronDown, ChevronUp, Crosshair, X, Check, Search, Loader2 } 
 import { createClient } from '@/lib/supabase/client'
 import type { Continent, Mine } from '@/types/database'
 import { CONTINENT_LABELS } from '@/types/database'
-import { LOCATION_PRESETS, formatCoords } from '@/lib/geo/continents'
+import { LOCATION_PRESETS, formatCoords, isValidLatLng } from '@/lib/geo/continents'
 import { geocodeGenericOrigin, searchGenericPlaces, type GeocodedPlace } from '@/lib/geo/geocode-client'
 import { SIERRA_MINERA_SEED_MINES, mergeMinesWithSeed } from '@/lib/geo/sierra-minera-seed'
 
@@ -89,10 +89,20 @@ export default function OriginLocationPicker({
     return SIERRA_MINERA_SEED_MINES
   }, [availableMines, remoteMines])
 
+  const hasInitialValidCoords = isValidLatLng(value.origin_lat, value.origin_lng)
+  const initialInLaUnion =
+    hasInitialValidCoords &&
+    (value.origin_lat as number) >= 37.55 &&
+    (value.origin_lat as number) <= 37.66 &&
+    (value.origin_lng as number) >= -0.95 &&
+    (value.origin_lng as number) <= -0.76
+
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const [expanded, setExpanded] = useState(Boolean(value.origin_lat != null && value.origin_lng != null))
+  const [expanded, setExpanded] = useState(hasInitialValidCoords)
   const [showMiniMap, setShowMiniMap] = useState(false)
-  const [miniMapMode, setMiniMapMode] = useState<'la-union' | 'world'>('la-union')
+  const [miniMapMode, setMiniMapMode] = useState<'la-union' | 'world'>(
+    hasInitialValidCoords && !initialInLaUnion ? 'world' : 'la-union'
+  )
   const [placeState, setPlaceState] = useState<{ query: string; items: GeocodedPlace[]; loading: boolean }>({
     query: '',
     items: [],
@@ -149,7 +159,21 @@ export default function OriginLocationPicker({
       .slice(0, 6)
   }, [value.origin, minesList])
 
-  const hasCoords = value.origin_lat != null && value.origin_lng != null
+  const hasCoords = isValidLatLng(value.origin_lat, value.origin_lng)
+
+  const miniMapFocusCoords = useMemo(() => {
+    if (!hasCoords) return null
+    return {
+      lat: value.origin_lat as number,
+      lng: value.origin_lng as number,
+      zoom: miniMapMode === 'la-union' ? 14 : 11,
+    }
+  }, [hasCoords, value.origin_lat, value.origin_lng, miniMapMode])
+
+  const miniMapPickedCoords = useMemo(() => {
+    if (!hasCoords) return null
+    return { lat: value.origin_lat as number, lng: value.origin_lng as number }
+  }, [hasCoords, value.origin_lat, value.origin_lng])
 
   const applyMine = (mine: Mine) => {
     const label = mine.district ? `${mine.name}, ${mine.district}` : `${mine.name}, ${mine.country}`
@@ -583,17 +607,10 @@ export default function OriginLocationPicker({
                   mode={miniMapMode}
                   baseLayer={miniMapMode === 'la-union' ? 'satellite' : 'dark'}
                   markers={[]}
-                  focusCoords={
-                    hasCoords
-                      ? {
-                          lat: value.origin_lat!,
-                          lng: value.origin_lng!,
-                          zoom: miniMapMode === 'la-union' ? 14 : 11,
-                        }
-                      : null
-                  }
+                  initialView={miniMapFocusCoords}
+                  focusCoords={miniMapFocusCoords}
                   pickMode
-                  pickedCoords={hasCoords ? { lat: value.origin_lat!, lng: value.origin_lng! } : null}
+                  pickedCoords={miniMapPickedCoords}
                   onPickCoords={coords => {
                     const inLaUnion =
                       coords.lat >= 37.55 && coords.lat <= 37.66 &&

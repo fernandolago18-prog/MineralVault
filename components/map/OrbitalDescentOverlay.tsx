@@ -161,7 +161,7 @@ const CLOUD_STEPS = 8
 
 function buildFragShader(): string {
   const denom = (CLOUD_STEPS - 1).toFixed(1)
-  const sliceGap = (3.06 / (CLOUD_STEPS - 1)).toFixed(3)
+  const sliceGap = (1.75 / (CLOUD_STEPS - 1)).toFixed(3)
   const densityGain = '1.46'
 
   return `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -176,7 +176,7 @@ uniform float uProgress;
 
 void main() {
   float t = clamp(uProgress, 0.0, 1.0);
-  if (t <= 0.08 || t >= 0.995) {
+  if (t <= 0.22 || t >= 0.80) {
     gl_FragColor = vec4(0.0);
     return;
   }
@@ -199,13 +199,13 @@ void main() {
   vec3 accumPremul = vec3(0.0);
   float transmittance = 1.0;
 
-  // Altitud descendente continua de la cámara (0.0 = exosfera -> 6.55 = bajo la base nubosa)
-  float camZ = pow(smoothstep(0.14, 0.96, t), 1.12) * 6.55;
+  // Altitud descendente continua atravesando un único banco de nubes compacto (salida limpia en t ~ 0.71)
+  float camZ = smoothstep(0.28, 0.74, t) * 4.75;
 
-  // 1. Inmersión húmeda de visibilidad cero dentro del núcleo de la nube (t ~ 0.48..0.77)
-  if (t > 0.48 && t < 0.77) {
-    float fogIn = smoothstep(0.485, 0.562, t);
-    float fogOut = 1.0 - smoothstep(0.648, 0.765, t);
+  // 1. Inmersión húmeda de visibilidad cero durante el relevo Globo -> Satélite (t ~ 0.50..0.72)
+  if (t > 0.50 && t < 0.72) {
+    float fogIn = smoothstep(0.505, 0.568, t);
+    float fogOut = 1.0 - smoothstep(0.642, 0.715, t);
     float fogCore = fogIn * fogOut;
 
     vec4 mistA = texture2D(uNoise, fragUv * 0.85 + vec2(t * 0.16, -t * 0.11));
@@ -213,11 +213,11 @@ void main() {
     float vaporTex = mistA.r * 0.58 + mistB.b * 0.42;
 
     float fogAlpha = clamp(fogCore * (0.86 + 0.24 * vaporTex), 0.0, 0.994);
-    if (t >= 0.562 && t <= 0.648) {
+    if (t >= 0.568 && t <= 0.642) {
       fogAlpha = max(fogAlpha, 0.994);
     }
 
-    float baseCool = smoothstep(0.54, 0.72, t);
+    float baseCool = smoothstep(0.54, 0.70, t);
     vec3 upperVapor = vec3(0.965, 0.982, 1.0);
     vec3 lowerVapor = vec3(0.81, 0.875, 0.945);
     vec3 vaporCol = mix(upperVapor, lowerVapor, baseCool);
@@ -227,9 +227,9 @@ void main() {
     transmittance *= (1.0 - fogAlpha);
   }
 
-  // 2. Dispersión óptica atmosférica Rayleigh + Mie al entrar en la estratosfera
-  if (t > 0.10 && t < 0.67 && transmittance > 0.004) {
-    float atmoEnv = smoothstep(0.10, 0.42, t) * (1.0 - smoothstep(0.55, 0.67, t));
+  // 2. Dispersión óptica atmosférica Rayleigh + Mie solo al acercarse a la alta atmósfera
+  if (t > 0.24 && t < 0.66 && transmittance > 0.004) {
+    float atmoEnv = smoothstep(0.24, 0.48, t) * (1.0 - smoothstep(0.56, 0.66, t));
     float limb = smoothstep(0.04, 0.94, r);
 
     vec3 deepCobalt = vec3(0.08, 0.32, 0.72);
@@ -244,11 +244,11 @@ void main() {
     transmittance *= (1.0 - skyAlpha);
   }
 
-  // 3. Capa superior de cirros fibrosos de cristales de hielo
-  float cirrusZ = 1.78;
-  if (camZ < cirrusZ + 0.38 && t > 0.18 && transmittance > 0.004) {
+  // 3. Capa superior de cirros fibrosos de la tropopausa justo antes del banco principal
+  float cirrusZ = 1.28;
+  if (camZ < cirrusZ + 0.30 && t > 0.30 && t < 0.55 && transmittance > 0.004) {
     float dzC = cirrusZ - camZ;
-    float cEnv = smoothstep(0.18, 0.31, t) * smoothstep(-0.36, 0.10, dzC);
+    float cEnv = smoothstep(0.30, 0.39, t) * smoothstep(-0.26, 0.10, dzC) * (1.0 - smoothstep(0.49, 0.55, t));
     if (cEnv > 0.005) {
       float projC = max(0.10, dzC + 0.24);
       vec2 cUv = (rd.xy / rd.z) * (projC * 0.56) + vec2(0.17, 0.31);
@@ -262,19 +262,19 @@ void main() {
     }
   }
 
-  // 4. Banco volumétrico 3D de cúmulos Perlin-Worley con auto-sombreado Beer-Lambert
-  if (t > 0.28 && t < 0.96 && transmittance > 0.004) {
+  // 4. Banco volumétrico único y cohesionado de cúmulos Perlin-Worley (sin segunda tanda al aterrizar)
+  if (t > 0.38 && t < 0.73 && transmittance > 0.004) {
     for (int i = 0; i < ${CLOUD_STEPS}; i++) {
       if (transmittance <= 0.004) break;
 
       float fi = float(i);
       float h = fi / ${denom};
-      float sliceZ = 2.42 + fi * ${sliceGap};
+      float sliceZ = 2.15 + fi * ${sliceGap};
       float dz = sliceZ - camZ;
 
-      if (dz > -0.30 && dz < 3.45) {
-        float sliceEnv = smoothstep(-0.30, 0.08, dz) * (1.0 - smoothstep(2.35, 3.45, dz));
-        sliceEnv *= smoothstep(0.28, 0.40, t) * (1.0 - smoothstep(0.88, 0.96, t));
+      if (dz > -0.26 && dz < 2.65) {
+        float sliceEnv = smoothstep(-0.26, 0.08, dz) * (1.0 - smoothstep(1.80, 2.65, dz));
+        sliceEnv *= smoothstep(0.38, 0.47, t) * (1.0 - smoothstep(0.66, 0.73, t));
 
         float proj = max(0.095, dz + 0.21);
         vec2 offset = vec2(fi * 0.382 + 0.11, fi * 0.618 + 0.27);
@@ -287,12 +287,12 @@ void main() {
         float eroded = rawCloud - (1.0 - nDet.b) * 0.25 - (1.0 - nDet.g) * 0.09;
 
         float threshold = mix(0.24, 0.35, h);
-        if (h > 0.42 && t > 0.57) {
-          float openProgress = smoothstep(0.57, 0.87, t);
-          float holeRadius = openProgress * (0.28 + h * 0.66);
+        if (h > 0.35 && t > 0.58) {
+          float openProgress = smoothstep(0.58, 0.71, t);
+          float holeRadius = openProgress * (0.35 + h * 0.78);
           float raggedDist = r + (nBase.g - 0.5) * 0.30 + (nDet.b - 0.5) * 0.14;
           float clearing = 1.0 - smoothstep(holeRadius * 0.38, holeRadius + 0.30, raggedDist);
-          threshold += clearing * 0.52;
+          threshold += clearing * 0.62;
         }
 
         float density = smoothstep(threshold, threshold + 0.34, eroded);
@@ -319,11 +319,11 @@ void main() {
     }
   }
 
-  // 5. Bruma atmosférica aérea baja al salir bajo el techo de nubes sobre el terreno satelital
-  if (t > 0.64 && t < 0.985 && transmittance > 0.004) {
-    float aerialEnv = smoothstep(0.64, 0.71, t) * (1.0 - smoothstep(0.76, 0.985, t));
+  // 5. Bruma atmosférica ultra-sutil justo al salir bajo la base de la nube (cielo 100% despejado desde t = 0.78)
+  if (t > 0.64 && t < 0.78 && transmittance > 0.004) {
+    float aerialEnv = smoothstep(0.64, 0.68, t) * (1.0 - smoothstep(0.71, 0.78, t));
     float edgeMist = 0.45 + 0.55 * smoothstep(0.12, 0.95, r);
-    float aerialAlpha = clamp(aerialEnv * edgeMist * 0.28, 0.0, 0.30);
+    float aerialAlpha = clamp(aerialEnv * edgeMist * 0.15, 0.0, 0.15);
     vec3 aerialCol = vec3(0.78, 0.88, 0.98);
     accumPremul += transmittance * aerialCol * aerialAlpha;
     transmittance *= (1.0 - aerialAlpha);
@@ -397,8 +397,8 @@ function start2DFallback(
       spreadDist: i < 4 ? 0.48 + i * 0.14 : 0.95 + (i % 5) * 0.18,
       startScale: 0.35 + (i % 3) * 0.1,
       endScale: 2.85 + (i % 4) * 0.3,
-      startT: i < 4 ? 0.40 + i * 0.015 : 0.32 + f * 0.14,
-      endT: i < 4 ? 0.80 : 0.78 + f * 0.14,
+      startT: i < 4 ? 0.42 + i * 0.012 : 0.38 + f * 0.08,
+      endT: i < 4 ? 0.71 : 0.64 + f * 0.08,
       alpha: i < 4 ? 0.92 : 0.72 + (i % 3) * 0.07,
       rot: i * 0.85,
       rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.06,
@@ -430,8 +430,8 @@ function start2DFallback(
     const maxDim = Math.max(width, height)
     const diag = Math.hypot(cx, cy)
 
-    if (t >= 0.10 && t <= 0.68) {
-      const atmoEnv = smoothstepJS(0.10, 0.40, t) * (1 - smoothstepJS(0.54, 0.68, t))
+    if (t >= 0.24 && t <= 0.66) {
+      const atmoEnv = smoothstepJS(0.24, 0.48, t) * (1 - smoothstepJS(0.56, 0.66, t))
       const grad = ctx.createRadialGradient(cx, cy, diag * 0.14, cx, cy, diag * 1.05)
       grad.addColorStop(0, `rgba(60, 152, 255, ${(0.14 * atmoEnv).toFixed(3)})`)
       grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.56 * atmoEnv).toFixed(3)})`)
@@ -440,7 +440,7 @@ function start2DFallback(
       ctx.fillRect(0, 0, width, height)
     }
 
-    if (t >= 0.28 && t <= 0.96) {
+    if (t >= 0.38 && t <= 0.72) {
       const baseSize = maxDim * 0.36
       for (const p of puffs) {
         if (t < p.startT || t > p.endT) continue
@@ -461,17 +461,17 @@ function start2DFallback(
       }
     }
 
-    if (t >= 0.49 && t <= 0.78) {
+    if (t >= 0.505 && t <= 0.715) {
       let mistAlpha = 0
-      if (t < 0.565) {
-        mistAlpha = smoothstepJS(0.49, 0.565, t) * 0.96
-      } else if (t <= 0.65) {
+      if (t < 0.568) {
+        mistAlpha = smoothstepJS(0.505, 0.568, t) * 0.96
+      } else if (t <= 0.642) {
         mistAlpha = 0.96
       } else {
-        mistAlpha = (1 - smoothstepJS(0.65, 0.78, t)) * 0.96
+        mistAlpha = (1 - smoothstepJS(0.642, 0.715, t)) * 0.96
       }
       if (mistAlpha > 0.01) {
-        const baseCool = smoothstepJS(0.55, 0.73, t)
+        const baseCool = smoothstepJS(0.54, 0.70, t)
         const rC = Math.round(246 - 40 * baseCool)
         const gC = Math.round(250 - 27 * baseCool)
         const bC = Math.round(255 - 14 * baseCool)

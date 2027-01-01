@@ -32,7 +32,7 @@ import {
   MINE_TYPE_LABELS,
   getDriveImageUrl,
 } from '@/types/database'
-import { CONTINENTS_CONFIG, formatCoords, haversineKm } from '@/lib/geo/continents'
+import { CONTINENTS_CONFIG, formatCoords, haversineKm, isValidLatLng } from '@/lib/geo/continents'
 import { getSafeHttpUrl } from '@/lib/security/validation'
 import {
   SIERRA_MINERA_CENTER,
@@ -159,6 +159,7 @@ export default function MapAtlasClient({
       ? initialViewParam
       : 'globe'
   const initialMineParam = searchParams.get('mine')
+  const initialSpecimenParam = searchParams.get('specimen')
   const paramLat = searchParams.get('lat')
   const paramLng = searchParams.get('lng')
 
@@ -178,11 +179,13 @@ export default function MapAtlasClient({
   const [onlyWithSpecimens, setOnlyWithSpecimens] = useState(false)
   const [selectedMineId, setSelectedMineId] = useState<string | null>(initialMineParam)
   const [highlightedMineId, setHighlightedMineId] = useState<string | null>(initialMineParam)
-  const [selectedOrphanId, setSelectedOrphanId] = useState<string | null>(null)
+  const [selectedOrphanId, setSelectedOrphanId] = useState<string | null>(
+    !initialMineParam && initialSpecimenParam ? initialSpecimenParam : null
+  )
   const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number; zoom?: number; duration?: number } | null>(() => {
     const lat = paramLat ? parseFloat(paramLat) : NaN
     const lng = paramLng ? parseFloat(paramLng) : NaN
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+    if (isValidLatLng(lat, lng)) {
       return { lat, lng, zoom: initialView === 'la-union' ? 15 : 8 }
     }
     return null
@@ -532,6 +535,7 @@ export default function MapAtlasClient({
   }, [])
 
   const startOrbitalDive = useCallback((mine: Mine) => {
+    if (!isValidLatLng(mine.latitude, mine.longitude)) return
     clearDiveTimer()
     const targetMode: 'world' | 'la-union' = isSierraMineraMine(mine) ? 'la-union' : 'world'
     const finalZoom = targetMode === 'la-union' ? 15 : 13
@@ -680,6 +684,7 @@ export default function MapAtlasClient({
   }
 
   const handleSelectMine = useCallback((mine: Mine, shouldFocus = true) => {
+    if (!isValidLatLng(mine.latitude, mine.longitude)) return
     if (viewMode === 'globe') {
       startOrbitalDive(mine)
       return
@@ -1274,8 +1279,8 @@ export default function MapAtlasClient({
                         {meta.precision === 'exacta' ? 'Coord. exacta' : 'Coord. aproximada'}
                       </span>
                     )}
-                    <span className="badge badge-cyan">{MINE_TYPE_LABELS[selectedMine.mine_type]}</span>
-                    <span className="badge">{MINE_STATUS_LABELS[selectedMine.status]}</span>
+                    <span className="badge badge-cyan">{MINE_TYPE_LABELS[selectedMine.mine_type] ?? selectedMine.mine_type}</span>
+                    <span className="badge">{MINE_STATUS_LABELS[selectedMine.status] ?? selectedMine.status}</span>
                   </div>
                   <h2 style={{ fontSize: '1.35rem', lineHeight: 1.2 }}>{selectedMine.name}</h2>
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
@@ -1426,7 +1431,7 @@ export default function MapAtlasClient({
                 </div>
               )}
 
-              {selectedMine.main_minerals && selectedMine.main_minerals.length > 0 && (
+              {Array.isArray(selectedMine.main_minerals) && selectedMine.main_minerals.length > 0 && (
                 <div>
                   <div style={{ fontSize: '0.64rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
                     Minerales característicos

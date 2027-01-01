@@ -11,6 +11,7 @@ import { processAndOrientImage } from '@/lib/images'
 import { getSafeHttpUrl } from '@/lib/security/validation'
 import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
 import { geocodeGenericOrigin } from '@/lib/geo/geocode-client'
+import { isValidLatLng } from '@/lib/geo/continents'
 
 interface Props {
   item: CollectionItem & { mineral: Mineral }
@@ -610,22 +611,26 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
               onChange={setLocationValue}
               idPrefix="specimen-detail"
             />
-            {locationValue.origin_lat != null && locationValue.origin_lng != null && (
-              <Link
-                href={`/map?view=${
-                  locationValue.origin_lat >= 37.55 &&
-                  locationValue.origin_lat <= 37.66 &&
-                  locationValue.origin_lng >= -0.95 &&
-                  locationValue.origin_lng <= -0.76
-                    ? 'la-union'
-                    : 'world'
-                }&lat=${locationValue.origin_lat}&lng=${locationValue.origin_lng}${locationValue.mine_id ? `&mine=${locationValue.mine_id}` : ''}`}
-                className="btn btn-secondary btn-sm"
-                style={{ width: '100%', fontSize: '0.72rem' }}
-              >
-                <MapPin size={13} /> Ver en el Mapa Minero
-              </Link>
-            )}
+            {isValidLatLng(locationValue.origin_lat, locationValue.origin_lng) && (() => {
+              const lat = locationValue.origin_lat as number
+              const lng = locationValue.origin_lng as number
+              const view =
+                lat >= 37.55 && lat <= 37.66 && lng >= -0.95 && lng <= -0.76
+                  ? 'la-union'
+                  : 'world'
+              const entityParam = locationValue.mine_id
+                ? `&mine=${encodeURIComponent(locationValue.mine_id)}`
+                : `&specimen=${encodeURIComponent(item.id)}`
+              return (
+                <Link
+                  href={`/map?view=${view}&lat=${lat}&lng=${lng}${entityParam}`}
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: '100%', fontSize: '0.72rem' }}
+                >
+                  <MapPin size={13} /> Ver en el Mapa Minero
+                </Link>
+              )
+            })()}
             <div className="form-group">
               <label>Fecha de adquisición</label>
               <input className="input" type="date" value={acquiredAt}

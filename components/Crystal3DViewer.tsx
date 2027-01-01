@@ -65,8 +65,8 @@ export default function Crystal3DViewer({
     if (!mountRef.current) return
 
     const container = mountRef.current
-    const width = container.clientWidth
-    const height_px = container.clientHeight
+    const width = container.clientWidth || 260
+    const height_px = container.clientHeight || 240
 
     // ── Scene ──────────────────────────────────────────────
     const scene = new THREE.Scene()
@@ -77,11 +77,17 @@ export default function Crystal3DViewer({
     camera.lookAt(0, 0, 0)
 
     // ── Renderer ───────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,  // Fondo transparente
-      powerPreference: 'high-performance',
-    })
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,  // Fondo transparente
+        powerPreference: 'high-performance',
+      })
+    } catch (err) {
+      console.warn('[Crystal3DViewer WebGL unavailable]:', err)
+      return
+    }
     renderer.setSize(width, height_px)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true
@@ -194,6 +200,7 @@ export default function Crystal3DViewer({
     const handleResize = () => {
       const w = container.clientWidth
       const h = container.clientHeight
+      if (w <= 0 || h <= 0) return
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
@@ -207,6 +214,11 @@ export default function Crystal3DViewer({
       cancelAnimationFrame(animationId)
       resizeObserver.disconnect()
       controls.dispose()
+      try {
+        renderer.forceContextLoss()
+      } catch {
+        // Ignore context loss errors during teardown
+      }
       renderer.dispose()
       
       // Liberación completa de recursos de WebGL

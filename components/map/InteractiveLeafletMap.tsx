@@ -5,7 +5,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Continent, Mine, MineType } from '@/types/database'
 import { MINE_TYPE_LABELS } from '@/types/database'
-import { CONTINENTS_CONFIG, escapeHtml, formatCoords } from '@/lib/geo/continents'
+import { CONTINENTS_CONFIG, escapeHtml, formatCoords, isValidLatLng } from '@/lib/geo/continents'
 import {
   CAMINO_DEL_33_PATH,
   SIERRA_MINERA_BOUNDS,
@@ -104,6 +104,47 @@ function getMineSvg(type: MineType | undefined): string {
   }
 }
 
+function safeMoveTo(
+  map: L.Map,
+  lat: number,
+  lng: number,
+  zoom: number,
+  animate: boolean,
+  duration = 0.95
+): void {
+  if (!isValidLatLng(lat, lng) || !Number.isFinite(zoom)) return
+  const container = map.getContainer()
+  const size = map.getSize()
+  const hasSize =
+    Boolean(container) &&
+    container.clientWidth > 0 &&
+    container.clientHeight > 0 &&
+    size.x > 0 &&
+    size.y > 0
+
+  if (!animate || !hasSize) {
+    try {
+      map.setView([lat, lng], zoom, { animate: false })
+    } catch {
+      // Ignore transient Leaflet layout errors
+    }
+    return
+  }
+
+  try {
+    map.flyTo([lat, lng], zoom, {
+      duration,
+      easeLinearity: 0.32,
+    })
+  } catch {
+    try {
+      map.setView([lat, lng], zoom, { animate: false })
+    } catch {
+      // Ignore transient Leaflet layout errors
+    }
+  }
+}
+
 /**
  * Mapa interactivo Leaflet con soporte para vista mundial y mapa de precisión
  * de la Sierra Minera de Cartagena–La Unión (Satélite / Topográfico IGN / Oscuro).
@@ -138,6 +179,8 @@ export default function InteractiveLeafletMap({
   const prevContinentRef = useRef(activeContinent)
   const prevSectorRef = useRef(activeSector)
   const diveInitialViewRef = useRef(diveInitialView)
+  const didInitFocusRef = useRef(false)
+  const tileLayerKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     diveInitialViewRef.current = diveInitialView
@@ -154,7 +197,20 @@ export default function InteractiveLeafletMap({
     const el = containerRef.current
     if (!el || mapRef.current) return
 
-    const startView = diveInitialView ?? initialView
+    // Clear stale _leaflet_id left over from fast remounts or strict mode
+    const leafletEl = el as HTMLDivElement & { _leaflet_id?: number | null }
+    if (leafletEl._leaflet_id != null) {
+      delete leafletEl._leaflet_id
+    }
+
+    const rawStartView = diveInitialView ?? initialView
+    const startView =
+      rawStartView &&
+      isValidLatLng(rawStartView.lat, rawStartView.lng) &&
+      Number.isFinite(rawStartView.zoom)
+        ? rawStartView
+        : null
+
     const map = L.map(el, {
       center: startView
         ? [startView.lat, startView.lng]
@@ -168,8 +224,16 @@ export default function InteractiveLeafletMap({
       worldCopyJump: true,
     })
 
-    if (!startView && mode === 'la-union') {
-      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24] })
+    if (startView) {
+      didInitFocusRef.current = true
+    }
+
+    if (!startView && mode === 'la-union' && el.clientWidth > 0 && el.clientHeight > 0) {
+      try {
+        map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24] })
+      } catch {
+        // Fallback center/zoom already applied
+      }
     }
 
     const tileCfg = getTileConfig(baseLayer, mode)
@@ -179,18 +243,25 @@ export default function InteractiveLeafletMap({
       keepBuffer: 6,
     }).addTo(map)
     tileLayerRef.current = tileLayer
+    tileLayerKeyRef.current = `${baseLayer}:${mode}`
 
     overlayLayerRef.current = L.layerGroup().addTo(map)
     markersLayerRef.current = L.layerGroup().addTo(map)
 
     map.on('mousemove', (e: L.LeafletMouseEvent) => {
-      setCursorCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
+      if (isValidLatLng(e.latlng.lat, e.latlng.lng)) {
+        setCursorCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
+      }
     })
     map.on('mouseout', () => {
       setCursorCoords(null)
     })
     map.on('click', (e: L.LeafletMouseEvent) => {
-      if (pickModeRef.current && onPickCoordsRef.current) {
+      if (
+        pickModeRef.current &&
+        onPickCoordsRef.current &&
+        isValidLatLng(e.latlng.lat, e.latlng.lng)
+      ) {
         onPickCoordsRef.current({
           lat: Number(e.latlng.lat.toFixed(6)),
           lng: Number(e.latlng.lng.toFixed(6)),
@@ -201,15 +272,27 @@ export default function InteractiveLeafletMap({
     mapRef.current = map
 
     const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false })
+      if (!mapRef.current || el.clientWidth <= 0 || el.clientHeight <= 0) return
+      try {
+        map.invalidateSize({ animate: false })
+      } catch {
+        // Ignore transient resize errors during unmount/route switch
+      }
     })
     resizeObserver.observe(el)
 
     return () => {
       resizeObserver.disconnect()
-      map.remove()
+      try {
+        map.stop()
+        map.remove()
+      } catch {
+        // Ignore Leaflet teardown errors
+      }
       mapRef.current = null
       tileLayerRef.current = null
+      tileLayerKeyRef.current = null
+      didInitFocusRef.current = false
       markersLayerRef.current = null
       overlayLayerRef.current = null
       pickMarkerRef.current = null
@@ -228,16 +311,23 @@ export default function InteractiveLeafletMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current)
+    const nextKey = `${baseLayer}:${mode}`
+    if (tileLayerKeyRef.current === nextKey) return
+    tileLayerKeyRef.current = nextKey
+    try {
+      if (tileLayerRef.current) {
+        map.removeLayer(tileLayerRef.current)
+      }
+      const cfg = getTileConfig(baseLayer, mode)
+      tileLayerRef.current = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: cfg.maxZoom,
+        keepBuffer: 6,
+      }).addTo(map)
+      tileLayerRef.current.bringToBack()
+    } catch {
+      // Ignore transient tile swap errors
     }
-    const cfg = getTileConfig(baseLayer, mode)
-    tileLayerRef.current = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: cfg.maxZoom,
-      keepBuffer: 6,
-    }).addTo(map)
-    tileLayerRef.current.bringToBack()
   }, [baseLayer, mode])
 
   // Draw Sierra Minera district polygon & adjust viewport on mode change
@@ -317,13 +407,20 @@ export default function InteractiveLeafletMap({
   useEffect(() => {
     const map = mapRef.current
     const target = diveInitialViewRef.current
-    if (!map || !diveId || !target) return
+    if (!map || !diveId || !target || !isValidLatLng(target.lat, target.lng)) return
     prevModeRef.current = mode
     prevContinentRef.current = activeContinent
     prevSectorRef.current = activeSector
-    map.stop()
-    map.setView([target.lat, target.lng], target.zoom, { animate: false })
-    map.invalidateSize({ animate: false })
+    try {
+      map.stop()
+      map.setView([target.lat, target.lng], target.zoom, { animate: false })
+      const container = map.getContainer()
+      if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+        map.invalidateSize({ animate: false })
+      }
+    } catch {
+      // Ignore transient dive preload errors
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diveId])
 
@@ -335,10 +432,19 @@ export default function InteractiveLeafletMap({
     prevModeRef.current = mode
     if (diveInitialView) return
     const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
-    if (mode === 'la-union') {
-      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
-    } else if (activeContinent === 'all') {
-      map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
+    try {
+      if (mode === 'la-union') {
+        const container = map.getContainer()
+        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+          map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
+        } else {
+          safeMoveTo(map, SIERRA_MINERA_CENTER[0], SIERRA_MINERA_CENTER[1], 13, false)
+        }
+      } else if (activeContinent === 'all') {
+        safeMoveTo(map, 28, 5, typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, true)
+      }
+    } catch {
+      // Ignore transient mode switch errors
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
@@ -351,13 +457,22 @@ export default function InteractiveLeafletMap({
     prevContinentRef.current = activeContinent
     if (diveInitialView || mode !== 'world') return
     if (activeContinent === 'all') {
-      map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
+      safeMoveTo(map, 28, 5, typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, true)
       return
     }
     const cfg = CONTINENTS_CONFIG.find(c => c.key === activeContinent)
     if (cfg) {
       const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
-      map.fitBounds(cfg.bounds, { padding: [pad, pad], animate: true })
+      try {
+        const container = map.getContainer()
+        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+          map.fitBounds(cfg.bounds, { padding: [pad, pad], animate: true })
+        } else {
+          safeMoveTo(map, cfg.center[0], cfg.center[1], 3, false)
+        }
+      } catch {
+        safeMoveTo(map, cfg.center[0], cfg.center[1], 3, false)
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeContinent, mode])
@@ -371,12 +486,21 @@ export default function InteractiveLeafletMap({
     if (diveInitialView || mode !== 'la-union') return
     if (!activeSector || activeSector === 'all') {
       const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
-      map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
+      try {
+        const container = map.getContainer()
+        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+          map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
+        } else {
+          safeMoveTo(map, SIERRA_MINERA_CENTER[0], SIERRA_MINERA_CENTER[1], 13, false)
+        }
+      } catch {
+        safeMoveTo(map, SIERRA_MINERA_CENTER[0], SIERRA_MINERA_CENTER[1], 13, false)
+      }
       return
     }
     const sec = SIERRA_MINERA_SECTORS.find(s => s.id === activeSector)
     if (sec) {
-      map.flyTo(sec.center, sec.zoom, { duration: 0.85 })
+      safeMoveTo(map, sec.center[0], sec.center[1], sec.zoom, true, 0.85)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSector, mode])
@@ -384,11 +508,27 @@ export default function InteractiveLeafletMap({
   // Focus specific coordinates when requested
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !focusCoords) return
-    map.flyTo([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? (mode === 'la-union' ? 15 : 13), {
-      duration: focusCoords.duration ?? 0.95,
-      easeLinearity: 0.32,
-    })
+    if (!map || !focusCoords || !isValidLatLng(focusCoords.lat, focusCoords.lng)) return
+    const targetZoom = focusCoords.zoom ?? (mode === 'la-union' ? 15 : 13)
+
+    if (didInitFocusRef.current) {
+      didInitFocusRef.current = false
+      try {
+        const center = map.getCenter()
+        const currentZoom = map.getZoom()
+        if (
+          Math.abs(center.lat - focusCoords.lat) < 0.0001 &&
+          Math.abs(center.lng - focusCoords.lng) < 0.0001 &&
+          Math.abs(currentZoom - targetZoom) < 0.05
+        ) {
+          return
+        }
+      } catch {
+        // Proceed to safeMoveTo if reading current view fails
+      }
+    }
+
+    safeMoveTo(map, focusCoords.lat, focusCoords.lng, targetZoom, true, focusCoords.duration ?? 0.95)
   }, [focusCoords, mode])
 
   // Render picked marker in pickMode
@@ -399,7 +539,7 @@ export default function InteractiveLeafletMap({
       map.removeLayer(pickMarkerRef.current)
       pickMarkerRef.current = null
     }
-    if (pickedCoords) {
+    if (pickedCoords && isValidLatLng(pickedCoords.lat, pickedCoords.lng)) {
       const icon = L.divIcon({
         className: 'mine-map-pin-wrapper',
         html: '<div class="mine-pick-pin"></div>',
@@ -420,6 +560,7 @@ export default function InteractiveLeafletMap({
       typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 
     for (const item of markers) {
+      if (!isValidLatLng(item.lat, item.lng)) continue
       const hasOwned = item.specimenCount > 0
       const isSelected = selectedId != null && item.id === selectedId
       const isApprox = item.precision === 'aproximada'
