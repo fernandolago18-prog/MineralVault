@@ -1677,6 +1677,60 @@ label {
   color: var(--accent-gold);
 }
 
+.globe-zoom-controls {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  z-index: 12;
+}
+
+.globe-zoom-btn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: rgba(12, 12, 17, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.globe-zoom-btn:hover,
+.globe-zoom-btn:active {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: rgba(197, 160, 89, 0.14);
+}
+
+.globe-country-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: rgba(240, 234, 218, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.16s ease;
+}
+
+@media (max-width: 768px) {
+  .globe-zoom-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
 /* Sierra Minera landmark labels */
 .sierra-landmark-label {
   background: transparent;

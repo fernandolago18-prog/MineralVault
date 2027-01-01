@@ -152,20 +152,19 @@ export function prewarmCloudNoise(): void {
   }
 }
 
-const VERT_SRC = `
-attribute vec2 aPos;
+const VERT_SRC = `attribute vec2 aPos;
 void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
-}
-`
+}`
 
-function buildFragShader(cloudSteps: number): string {
-  const denom = Math.max(1, cloudSteps - 1).toFixed(1)
-  const sliceGap = (3.06 / Math.max(1, cloudSteps - 1)).toFixed(3)
-  const densityGain = cloudSteps <= 6 ? '1.62' : '1.38'
+const CLOUD_STEPS = 8
 
-  return `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
+function buildFragShader(): string {
+  const denom = (CLOUD_STEPS - 1).toFixed(1)
+  const sliceGap = (3.06 / (CLOUD_STEPS - 1)).toFixed(3)
+  const densityGain = '1.46'
+
+  return `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
@@ -183,8 +182,8 @@ void main() {
   }
 
   vec2 fragUv = gl_FragCoord.xy / uResolution;
-  float minRes = min(uResolution.x, uResolution.y);
-  vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / minRes;
+  float refRes = mix(min(uResolution.x, uResolution.y), max(uResolution.x, uResolution.y), 0.28);
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / refRes;
   float r = length(uv);
 
   // Leve deriva aerodinámica natural al atravesar las capas atmosféricas
@@ -265,7 +264,7 @@ void main() {
 
   // 4. Banco volumétrico 3D de cúmulos Perlin-Worley con auto-sombreado Beer-Lambert
   if (t > 0.28 && t < 0.96 && transmittance > 0.004) {
-    for (int i = 0; i < ${cloudSteps}; i++) {
+    for (int i = 0; i < ${CLOUD_STEPS}; i++) {
       if (transmittance <= 0.004) break;
 
       float fi = float(i);
@@ -339,9 +338,10 @@ void main() {
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type)
   if (!shader) return null
-  gl.shaderSource(shader, source)
+  gl.shaderSource(shader, source.trim())
   gl.compileShader(shader)
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.warn('[OrbitalDescentOverlay] shader compile failed:', gl.getShaderInfoLog(shader))
     gl.deleteShader(shader)
     return null
   }
@@ -526,10 +526,6 @@ export default function OrbitalDescentOverlay({
       return clamp01((now - localFallbackStart) / durationMs)
     }
 
-    const isMobile =
-      typeof window !== 'undefined' &&
-      (window.innerWidth <= 768 || (canvas.parentElement?.clientWidth ?? 999) <= 768)
-
     let cleanupFallback: (() => void) | null = null
     let disposed = false
 
@@ -553,9 +549,8 @@ export default function OrbitalDescentOverlay({
       return start2DFallback(canvas, getProgress)
     }
 
-    const cloudSteps = isMobile ? 6 : 10
     const vert = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC)
-    const frag = compileShader(gl, gl.FRAGMENT_SHADER, buildFragShader(cloudSteps))
+    const frag = compileShader(gl, gl.FRAGMENT_SHADER, buildFragShader())
     const program = gl.createProgram()
 
     if (!vert || !frag || !program) {
@@ -569,6 +564,7 @@ export default function OrbitalDescentOverlay({
     gl.attachShader(program, frag)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn('[OrbitalDescentOverlay] program link failed:', gl.getProgramInfoLog(program))
       gl.deleteProgram(program)
       gl.deleteShader(vert)
       gl.deleteShader(frag)
@@ -611,7 +607,7 @@ export default function OrbitalDescentOverlay({
       const parent = canvas.parentElement
       const cssW = Math.max(1, parent?.clientWidth || canvas.clientWidth || 640)
       const cssH = Math.max(1, parent?.clientHeight || canvas.clientHeight || 480)
-      const dpr = cssW <= 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
+      const dpr = cssW <= 768 ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.5)
       const pxW = Math.round(cssW * dpr)
       const pxH = Math.round(cssH * dpr)
       if (canvas.width !== pxW || canvas.height !== pxH) {

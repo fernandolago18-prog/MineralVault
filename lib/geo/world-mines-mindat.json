@@ -4769,5 +4769,1399 @@
       "mindat_txt": "Tui Mine, Te Aroha, Matamata-Piako District, Waikato Region, New Zealand",
       "precision": "exacta"
     }
+  },
+  {
+    "slug": "col-es-aldea-del-obispo",
+    "name": "Aldea del Obispo (Castillejo de Dos Casas)",
+    "alt_names": [
+      "Aldea del Obispo",
+      "Aldea del Ovispo",
+      "Castillejo de Dos Casas"
+    ],
+    "district": "Salamanca",
+    "sector": null,
+    "municipality": "Aldea del Obispo",
+    "region": "Castilla y León",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 40.698309,
+    "longitude": -6.771292,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Afloramiento de skarn en la provincia de Salamanca conocido por sus cristales de vesuvianita (idrocrasa), grosularia y scheelita.",
+    "main_minerals": [
+      "Vesuvianita",
+      "Grosularia",
+      "Scheelita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-307448.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 307448,
+      "mindat_txt": "Castillejo de Dos Casas, Aldea del Obispo, Salamanca, Castile and Leon, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-monchi-burguillos",
+    "name": "Mina Monchi (Burguillos del Cerro)",
+    "alt_names": [
+      "Mina Monchi",
+      "Burguillos del Cerro",
+      "Burguillos"
+    ],
+    "district": "Burguillos del Cerro",
+    "sector": null,
+    "municipality": "Burguillos del Cerro",
+    "region": "Extremadura",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 38.374167,
+    "longitude": -6.611389,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "Siglo XIX–1976",
+    "geology": null,
+    "description": "Célebre yacimiento de skarn ferrífero en Badajoz, localidad clásica europea de löllingita, hedenbergita, magnetita y vonsenita.",
+    "main_minerals": [
+      "Hedenbergita",
+      "Löllingita",
+      "Magnetita",
+      "Vonsenita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-16471.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 16471,
+      "mindat_txt": "Monchi Mine, Burguillos del Cerro, Badajoz, Extremadura, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-centenillo-albunuelas",
+    "name": "Mina El Centenillo (Albuñuelas)",
+    "alt_names": [
+      "El Centenillo",
+      "Mina el Centillo",
+      "Albuñuelas"
+    ],
+    "district": "Albuñuelas",
+    "sector": null,
+    "municipality": "Albuñuelas",
+    "region": "Andalucía",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 36.9295,
+    "longitude": -3.6311,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "Siglo XIX–XX",
+    "geology": null,
+    "description": "Antigua mina granadina de plomo-plata en Albuñuelas famosa por sus cristales tabulares de wulfenita y cerusita.",
+    "main_minerals": [
+      "Wulfenita",
+      "Cerusita",
+      "Galena"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-105634.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 105634,
+      "mindat_txt": "El Centenillo Mine, Albuñuelas, Granada, Andalusia, Spain",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-benahadux-partala",
+    "name": "Minas de La Partala (Benahadux)",
+    "alt_names": [
+      "Benahadux",
+      "La Partala"
+    ],
+    "district": "Sierra de Gádor",
+    "sector": null,
+    "municipality": "Benahadux",
+    "region": "Andalucía",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 36.925,
+    "longitude": -2.4606,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "Siglo XIX–XX",
+    "geology": null,
+    "description": "Minas históricas de plomo y fluorita en Benahadux (Almería), conocidas por sus secundarios arseniatos como la duftita y la mimetita.",
+    "main_minerals": [
+      "Duftita",
+      "Mimetita",
+      "Baritina",
+      "Fluorita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-241519.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 241519,
+      "mindat_txt": "La Partala Mines, Benahadux, Almería, Andalusia, Spain",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-los-frailes-almeria",
+    "name": "Sierra de los Frailes (Cabo de Gata)",
+    "alt_names": [
+      "Los Frailes",
+      "Frailes Almería",
+      "Cabo de Gata"
+    ],
+    "district": "Parque Natural de Cabo de Gata-Níjar",
+    "sector": null,
+    "municipality": "Níjar",
+    "region": "Andalucía",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 36.7908,
+    "longitude": -2.075,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Afloramientos volcánicos de la Sierra de los Frailes (Almería), con presencia de epidota (pistacita) y cuarzo en fracturas hidrotermales.",
+    "main_minerals": [
+      "Pistacita",
+      "Epidota",
+      "Cuarzo"
+    ],
+    "access_notes": null,
+    "external_url": null,
+    "metadata": {
+      "source": "collection-audit",
+      "precision": "aproximada",
+      "location_note": "Coordenadas aproximadas del entorno de Los Frailes (Almería)"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-les-avellanes",
+    "name": "Les Avellanes i Santa Linya (Tartareu)",
+    "alt_names": [
+      "Les Avellanes",
+      "Tartareu"
+    ],
+    "district": "Noguera",
+    "sector": null,
+    "municipality": "Les Avellanes i Santa Linya",
+    "region": "Cataluña",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 41.917059,
+    "longitude": 0.723985,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Localidad clásica mundial de la aerinita (silicato azul intenso de ofitas pirenaicas), explotada históricamente como pigmento azul románico.",
+    "main_minerals": [
+      "Aerinita",
+      "Prehnita",
+      "Escolecita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-196063.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 196063,
+      "mindat_txt": "Tartareu, Les Avellanes i Santa Linya, Noguera, Lleida, Catalonia, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-siurana-tarragona",
+    "name": "Siurana (Priorat)",
+    "alt_names": [
+      "Siurana",
+      "Ciurana"
+    ],
+    "district": "Priorat",
+    "sector": null,
+    "municipality": "Cornudella de Montsant / El Molar",
+    "region": "Cataluña",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 41.139722,
+    "longitude": 0.713611,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Entorno del río Siurana en la comarca del Priorat (Tarragona), citado por mineralizaciones de manganeso como rodonita y manganita.",
+    "main_minerals": [
+      "Rodonita",
+      "Manganita",
+      "Cuarzo"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-250386.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 250386,
+      "mindat_txt": "Siurana river, El Molar, Priorat, Tarragona, Catalonia, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-molins-de-rei",
+    "name": "Molins de Rei",
+    "alt_names": [
+      "Molins de Rei"
+    ],
+    "district": "Baix Llobregat",
+    "sector": null,
+    "municipality": "Molins de Rei",
+    "region": "Cataluña",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 41.41572,
+    "longitude": 2.01937,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Localidad del Baix Llobregat (Barcelona) con interesantes afloramientos de fosfatos y aluminosilicatos secundarios como alofana.",
+    "main_minerals": [
+      "Alofana",
+      "Variscita",
+      "Turquesa"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-479685.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 479685,
+      "mindat_txt": "Molins de Rei, Baix Llobregat, Barcelona, Catalonia, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-sallent-potasa",
+    "name": "Minas de Potasa de Sallent",
+    "alt_names": [
+      "Sallent",
+      "Bages Potasa"
+    ],
+    "district": "Cuenca Potásica Catalana",
+    "sector": null,
+    "municipality": "Sallent",
+    "region": "Cataluña",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 41.811111,
+    "longitude": 1.893056,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "1932–2020",
+    "geology": null,
+    "description": "Gran yacimiento evaporítico del Bages (Barcelona) explotado para sales potásicas, clásico por sus ejemplares de silvina, halita y carnalita.",
+    "main_minerals": [
+      "Silvina",
+      "Halita",
+      "Carnalita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-263179.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 263179,
+      "mindat_txt": "Salt deposits, Sallent, Bages, Barcelona, Catalonia, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-domeno-valencia",
+    "name": "Domeño (Valencia)",
+    "alt_names": [
+      "Domeño",
+      "Domeño Valencia"
+    ],
+    "district": "Los Serranos",
+    "sector": null,
+    "municipality": "Domeño",
+    "region": "Comunidad Valenciana",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 39.698762,
+    "longitude": -0.922327,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Afloramiento triásico del Keuper valenciano famoso por sus romboedros negros de teruelita (variedad de dolomita) y jacintos de Compostela.",
+    "main_minerals": [
+      "Teruelita",
+      "Dolomita",
+      "Jacinto de Compostela"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-106254.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 106254,
+      "mindat_txt": "CV-35 highway cut, Domeño, Valencia, Valencian Community, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-vallecas-sepiolita",
+    "name": "Yacimiento de Sepiolita de Vallecas",
+    "alt_names": [
+      "Vallecas",
+      "Cerro Almodóvar"
+    ],
+    "district": "Cuenca de Madrid",
+    "sector": null,
+    "municipality": "Madrid",
+    "region": "Comunidad de Madrid",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 40.383333,
+    "longitude": -3.616667,
+    "altitude_m": null,
+    "mine_type": "quarry",
+    "status": "active",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "Uno de los mayores y más conocidos depósitos mundiales de sepiolita (espuma de mar), junto con sílex y ópalo en la cuenca neógena de Madrid.",
+    "main_minerals": [
+      "Sepiolita",
+      "Ópalo",
+      "Dolomita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-204148.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 204148,
+      "mindat_txt": "Vallecas, Madrid, Community of Madrid, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-villarrubia-santiago",
+    "name": "Minas de Villarrubia de Santiago",
+    "alt_names": [
+      "Villarrubia de Santiago",
+      "El Castellar"
+    ],
+    "district": "Ocaña",
+    "sector": null,
+    "municipality": "Villarrubia de Santiago",
+    "region": "Castilla-La Mancha",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 39.9853,
+    "longitude": -3.3683,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "active",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "Depósito evaporítico toledano referente mundial para cristales de thenardita y glauberita en el valle del Tajo.",
+    "main_minerals": [
+      "Thenardita",
+      "Glauberita",
+      "Halita",
+      "Yeso"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-3140.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 3140,
+      "mindat_txt": "Villarrubia de Santiago (Ocaña), Toledo, Castile-La Mancha, Spain",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-lanzarote",
+    "name": "Volcanes de Lanzarote",
+    "alt_names": [
+      "Lanzarote",
+      "Cráter del Cuervo"
+    ],
+    "district": "Islas Canarias",
+    "sector": null,
+    "municipality": "Yaiza / Tías",
+    "region": "Islas Canarias",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 28.98545,
+    "longitude": -13.671933,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Basaltos volcánicos de Lanzarote célebres por sus nódulos de peridotita ricos en olivino verde y cavidades con zeolitas como chabasita.",
+    "main_minerals": [
+      "Olivino",
+      "Chabasita",
+      "Augita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-30821.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 30821,
+      "mindat_txt": "Crater del Cuervo, Tías, Lanzarote, Las Palmas Province, Canary Islands, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-es-tenerife",
+    "name": "Complejo Volcánico de Tenerife",
+    "alt_names": [
+      "Tenerife",
+      "Teide"
+    ],
+    "district": "Islas Canarias",
+    "sector": null,
+    "municipality": "La Orotava / Tenerife",
+    "region": "Islas Canarias",
+    "country": "España",
+    "country_code": "ES",
+    "continent": "Europe",
+    "latitude": 28.2725,
+    "longitude": -16.6425,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Afloramientos volcánicos de Tenerife ricos en piroxenos alcalinos como egirina-augita, augita y sanidina.",
+    "main_minerals": [
+      "Egirina-augita",
+      "Augita",
+      "Sanidina",
+      "Olivino"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-9501.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 9501,
+      "mindat_txt": "Mount Teide, La Orotava, Tenerife, Santa Cruz de Tenerife Province, Canary Islands, Spain",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pt-gradiz-mestras",
+    "name": "Mina de Mestras (Gradiz)",
+    "alt_names": [
+      "Gradiz",
+      "Mestras"
+    ],
+    "district": "Aguiar da Beira",
+    "sector": null,
+    "municipality": "Aguiar da Beira",
+    "region": "Guarda",
+    "country": "Portugal",
+    "country_code": "PT",
+    "continent": "Europe",
+    "latitude": 40.859925,
+    "longitude": -7.528235,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": null,
+    "geology": null,
+    "description": "Antigua mina granítica de estaño y wolframio en Gradiz (Guarda, Portugal) con presencia de clorita, cuarzo y casiterita.",
+    "main_minerals": [
+      "Clorita",
+      "Cuarzo",
+      "Casiterita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-53062.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 53062,
+      "mindat_txt": "Mestras Mine, U.F. Sequeiros e Gradiz, Aguiar da Beira, Guarda, Portugal",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pt-lomba-dos-pianos-magoito",
+    "name": "Cantera Lomba dos Pianos (Magoito, Sintra)",
+    "alt_names": [
+      "Lomba dos Pianos",
+      "Lomba dos ramos",
+      "Magoito",
+      "Sintra"
+    ],
+    "district": "Sintra",
+    "sector": null,
+    "municipality": "Sintra",
+    "region": "Lisboa",
+    "country": "Portugal",
+    "country_code": "PT",
+    "continent": "Europe",
+    "latitude": 38.893406,
+    "longitude": -9.438315,
+    "altitude_m": null,
+    "mine_type": "quarry",
+    "status": "abandoned",
+    "active_period": null,
+    "geology": null,
+    "description": "Cantera basáltica clásica de Magoito (Sintra) famosa en Portugal por sus excelentes geodas de zeolitas: natrolita, thomsonita-Ca y analcima.",
+    "main_minerals": [
+      "Thomsonita-Ca",
+      "Natrolita",
+      "Analcima",
+      "Calcita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-55511.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 55511,
+      "mindat_txt": "Lomba dos Pianos quarry, Magoito, São João das Lampas e Terrugem, Sintra, Lisbon, Portugal",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pt-miguel-vacas-pardais",
+    "name": "Mina Miguel Vacas (Pardais)",
+    "alt_names": [
+      "Miguel Vacas",
+      "Pardais"
+    ],
+    "district": "Vila Viçosa",
+    "sector": null,
+    "municipality": "Vila Viçosa",
+    "region": "Évora",
+    "country": "Portugal",
+    "country_code": "PT",
+    "continent": "Europe",
+    "latitude": 38.741111,
+    "longitude": -7.392778,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "abandoned",
+    "active_period": "Siglo XIX–XX",
+    "geology": null,
+    "description": "Localidad tipo de la miguelvacasita y uno de los mejores yacimientos europeos de cristales de libethenita, malaquita y crisocola.",
+    "main_minerals": [
+      "Libethenita",
+      "Malaquita",
+      "Crisocola",
+      "Cuprita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-2584.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 2584,
+      "mindat_txt": "Miguel Vacas Mine, Nossa Senhora da Conceição e São Bartolomeu, Vila Viçosa, Évora, Portugal",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pt-venturinha",
+    "name": "Venturinha (Penalva do Castelo)",
+    "alt_names": [
+      "Venturinha"
+    ],
+    "district": "Viseu",
+    "sector": null,
+    "municipality": "Penalva do Castelo",
+    "region": "Viseu",
+    "country": "Portugal",
+    "country_code": "PT",
+    "continent": "Europe",
+    "latitude": 40.713864,
+    "longitude": -7.653278,
+    "altitude_m": null,
+    "mine_type": "quarry",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Pegmatita y entorno granítico en Penalva do Castelo (Viseu, Portugal) con grandes láminas de micas como biotita y moscovita.",
+    "main_minerals": [
+      "Biotita",
+      "Moscovita",
+      "Cuarzo",
+      "Turmalina"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-30885.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 30885,
+      "mindat_txt": "Venturinha, Sezures, Penalva do Castelo, Viseu, Portugal",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pt-madeira",
+    "name": "Isla de Madeira",
+    "alt_names": [
+      "Madeira"
+    ],
+    "district": "Archipiélago de Madeira",
+    "sector": null,
+    "municipality": "Madeira",
+    "region": "Madeira",
+    "country": "Portugal",
+    "country_code": "PT",
+    "continent": "Europe",
+    "latitude": 32.75,
+    "longitude": -17,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Isla volcánica portuguesa en el Atlántico Norte con basaltos portadores de olivino, augita y zeolitas en vacuolas.",
+    "main_minerals": [
+      "Olivino",
+      "Augita",
+      "Zeolitas"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-123155.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 123155,
+      "mindat_txt": "Madeira, Portugal",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-fr-les-farges",
+    "name": "Mina Les Farges (Ussel, Corrèze)",
+    "alt_names": [
+      "Les Farges",
+      "Ussel",
+      "Corrèze"
+    ],
+    "district": "Corrèze",
+    "sector": null,
+    "municipality": "Ussel",
+    "region": "Nueva Aquitania",
+    "country": "Francia",
+    "country_code": "FR",
+    "continent": "Europe",
+    "latitude": 45.541658,
+    "longitude": 2.343625,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "1970–1981",
+    "geology": null,
+    "description": "Mítica mina francesa de plomo-barita célebre en todo el mundo por producir las mejores piromorfitas verdes de Europa.",
+    "main_minerals": [
+      "Piromorfita",
+      "Baritina",
+      "Galena"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-1688.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 1688,
+      "mindat_txt": "Les Farges Mine, Ussel, Ussel, Corrèze, Nouvelle-Aquitaine, France",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-ch-grisones",
+    "name": "Grisones (Graubünden)",
+    "alt_names": [
+      "Grisones",
+      "Grissones",
+      "Graubünden",
+      "Falotta"
+    ],
+    "district": "Alpes de los Grisones",
+    "sector": null,
+    "municipality": "Surses",
+    "region": "Grisones",
+    "country": "Suiza",
+    "country_code": "CH",
+    "continent": "Europe",
+    "latitude": 46.553333,
+    "longitude": 9.646944,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Cantón alpino suizo famoso por sus fisuras con cristales de adularia, cuarzo hialino, clorita y rutilo.",
+    "main_minerals": [
+      "Adularia",
+      "Cuarzo",
+      "Clorita",
+      "Rutilo"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-3211.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 3211,
+      "mindat_txt": "Falotta, Tinizong (Tinzen), Surses, Albula Region, Grisons, Switzerland",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-cz-vrancice",
+    "name": "Minas de Vrančice (Příbram)",
+    "alt_names": [
+      "Vrančice",
+      "Vrancice"
+    ],
+    "district": "Příbram",
+    "sector": null,
+    "municipality": "Vrančice",
+    "region": "Bohemia Central",
+    "country": "República Checa",
+    "country_code": "CZ",
+    "continent": "Europe",
+    "latitude": 49.616667,
+    "longitude": 14.05,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "abandoned",
+    "active_period": "Siglo XVI–XX",
+    "geology": null,
+    "description": "Histórico distrito polimetálico checo próximo a Příbram, conocido por sus sulfuros de cobre como bornita y calcosina.",
+    "main_minerals": [
+      "Bornita",
+      "Calcosina",
+      "Willemita",
+      "Galena"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-212598.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 212598,
+      "mindat_txt": "Vrančice, Příbram District, Central Bohemian Region, Czech Republic",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-no-snarum",
+    "name": "Dypingdal (Snarum, Modum)",
+    "alt_names": [
+      "Snarum",
+      "Dypingdal"
+    ],
+    "district": "Modum",
+    "sector": null,
+    "municipality": "Modum",
+    "region": "Buskerud",
+    "country": "Noruega",
+    "country_code": "NO",
+    "continent": "Europe",
+    "latitude": 60.064613,
+    "longitude": 9.87591,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "abandoned",
+    "active_period": "Siglo XIX–XX",
+    "geology": null,
+    "description": "Clásico depósito de serpentinita y magnesita en Snarum (Noruega), célebre por minerales del grupo de la serpentina y magnesio.",
+    "main_minerals": [
+      "Lizardita",
+      "Serpentina",
+      "Magnesita",
+      "Hidrotalcita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-2510.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 2510,
+      "mindat_txt": "Dypingdal serpentine-magnesite deposit, Snarum, Modum, Buskerud, Norway",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-no-leksvik-trondheim",
+    "name": "Cantera de Thulita de Leksvik (Trondheim)",
+    "alt_names": [
+      "Leksvik",
+      "Trondheim",
+      "Thulita Noruega"
+    ],
+    "district": "Trøndelag",
+    "sector": null,
+    "municipality": "Indre Fosen",
+    "region": "Trøndelag",
+    "country": "Noruega",
+    "country_code": "NO",
+    "continent": "Europe",
+    "latitude": 63.633083,
+    "longitude": 10.409632,
+    "altitude_m": null,
+    "mine_type": "quarry",
+    "status": "active",
+    "active_period": null,
+    "geology": null,
+    "description": "Famosa cantera noruega en la región de Trondheim de thulita (variedad rosa manganesífera de zoisita), piedra emblemática de Noruega.",
+    "main_minerals": [
+      "Thulita",
+      "Zoisita",
+      "Piemontita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-14420.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 14420,
+      "mindat_txt": "Leksvik Thulite Quarry, Hindremseter, Leksvik, Indre Fosen, Trøndelag, Norway",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-ru-sarany",
+    "name": "Mina Saranovskii (Sarany)",
+    "alt_names": [
+      "Sarany",
+      "Saranovskii"
+    ],
+    "district": "Urales Medios",
+    "sector": null,
+    "municipality": "Gornozavodskii",
+    "region": "Perm Krai",
+    "country": "Rusia",
+    "country_code": "RU",
+    "continent": "Europe",
+    "latitude": 58.506322,
+    "longitude": 58.781788,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "active",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "La localidad mundial por excelencia de los drusas verde esmeralda de granate uvarovita sobre cromita.",
+    "main_minerals": [
+      "Uvarovita",
+      "Cromita",
+      "Perovskita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-2807.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 2807,
+      "mindat_txt": "Saranovskii Mine, Sarany, Gornozavodskii District, Perm Krai, Russia",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-cn-quanzhou",
+    "name": "Distrito de Quanzhou (Fujian)",
+    "alt_names": [
+      "Quanzhou",
+      "Dehua"
+    ],
+    "district": "Quanzhou",
+    "sector": null,
+    "municipality": "Dehua",
+    "region": "Fujian",
+    "country": "China",
+    "country_code": "CN",
+    "continent": "Asia",
+    "latitude": 25.893333,
+    "longitude": 118.209444,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "active",
+    "active_period": null,
+    "geology": null,
+    "description": "Distrito mineral de Fujian (China) productor de fluorita, cuarzo y sulfuros hidrotermales.",
+    "main_minerals": [
+      "Fluorita",
+      "Cuarzo",
+      "Pirita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-145215.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 145215,
+      "mindat_txt": "Xiaoban Au deposit, Dehua Co., Quanzhou, Fujian, China",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-tr-bigadic-panderma",
+    "name": "Mina de Bigadiç (Panderma / Balıkesir)",
+    "alt_names": [
+      "Bigadiç",
+      "Panderma",
+      "Bandirma"
+    ],
+    "district": "Balıkesir",
+    "sector": null,
+    "municipality": "Bigadiç",
+    "region": "Balıkesir",
+    "country": "Turquía",
+    "country_code": "TR",
+    "continent": "Asia",
+    "latitude": 39.4,
+    "longitude": 28.133333,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "active",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "Principal distrito boratífero de Turquía (históricamente comercializado vía puerto de Panderma), mundialmente célebre por sus colemanitas y ulexitas.",
+    "main_minerals": [
+      "Colemanita",
+      "Ulexita",
+      "Priceíta"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-8682.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 8682,
+      "mindat_txt": "Bigadiç Mine, Bigadiç District, Balikesir Province, Turkey",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-pk-muslim-bagh",
+    "name": "Muslim Bagh (Killa Saifullah, Balochistán)",
+    "alt_names": [
+      "Muslim Bagh",
+      "Balochistán",
+      "Baluchistan"
+    ],
+    "district": "Killa Saifullah",
+    "sector": null,
+    "municipality": "Muslim Bagh",
+    "region": "Balochistán",
+    "country": "Pakistán",
+    "country_code": "PK",
+    "continent": "Asia",
+    "latitude": 30.825278,
+    "longitude": 67.734444,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "active",
+    "active_period": null,
+    "geology": null,
+    "description": "Complejo ofiolítico de Balochistán (Pakistán) mundialmente famoso por sus intensos cristales amarillos de brucita y cromita.",
+    "main_minerals": [
+      "Brucita",
+      "Cromita",
+      "Clinochlore"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-7923.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 7923,
+      "mindat_txt": "Muslim Bagh, Killa Saifullah District, Balochistan, Pakistan",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-np-jajarkot",
+    "name": "Distrito de Jajarkot",
+    "alt_names": [
+      "Jajarkot"
+    ],
+    "district": "Karnali",
+    "sector": null,
+    "municipality": "Chhedagad",
+    "region": "Karnali",
+    "country": "Nepal",
+    "country_code": "NP",
+    "continent": "Asia",
+    "latitude": 28.865,
+    "longitude": 82.045833,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "active",
+    "active_period": null,
+    "geology": null,
+    "description": "Yacimientos pegmatíticos y metamórficos del Himalaya nepalí conocidos por sus turmalinas (dravita), cianita y cuarzos alpinos.",
+    "main_minerals": [
+      "Dravita",
+      "Turmalina",
+      "Cuarzo",
+      "Cianita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-190036.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 190036,
+      "mindat_txt": "Pajaru, Chhedagad, Jajarkot District, P6 Karnali Pradesh, Nepal",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-ph-zambales-acoje",
+    "name": "Mina Acoje (Zambales, Isla de Luzón)",
+    "alt_names": [
+      "Acoje",
+      "Zambales",
+      "Luzón"
+    ],
+    "district": "Cinturón Ofiolítico de Zambales",
+    "sector": null,
+    "municipality": "Santa Cruz",
+    "region": "Luzón Central",
+    "country": "Filipinas",
+    "country_code": "PH",
+    "continent": "Asia",
+    "latitude": 15.7,
+    "longitude": 120.025253,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "historical",
+    "active_period": "Siglo XX",
+    "geology": null,
+    "description": "Histórica mina de cromita en el complejo ofiolítico de Zambales, en la isla filipina de Luzón.",
+    "main_minerals": [
+      "Cromita",
+      "Olivino",
+      "Serpentina"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-27965.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 27965,
+      "mindat_txt": "Acoje Mine, Santa Cruz, Zambales Province, Central Luzon Region, Luzon, Philippines",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-tz-longido",
+    "name": "Mina Mundarara (Longido)",
+    "alt_names": [
+      "Longido",
+      "Mundarara"
+    ],
+    "district": "Longido",
+    "sector": null,
+    "municipality": "Longido",
+    "region": "Arusha",
+    "country": "Tanzania",
+    "country_code": "TZ",
+    "continent": "Africa",
+    "latitude": -2.631111,
+    "longitude": 36.473611,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "active",
+    "active_period": "Siglo XX–actualidad",
+    "geology": null,
+    "description": "Localidad clásica mundial de zoisita verde (anyolita) con cristales de rubí opaco en el norte de Tanzania.",
+    "main_minerals": [
+      "Zoisita",
+      "Rubí",
+      "Corindón"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-8256.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 8256,
+      "mindat_txt": "Mundarara Mine, Longido District, Arusha Region, Tanzania",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-cg-mindouli",
+    "name": "Distrito de Mindouli (Pool)",
+    "alt_names": [
+      "Mindouli",
+      "R. Mindouli"
+    ],
+    "district": "Mindouli",
+    "sector": null,
+    "municipality": "Mindouli",
+    "region": "Pool",
+    "country": "República del Congo",
+    "country_code": "CG",
+    "continent": "Africa",
+    "latitude": -4.268251,
+    "longitude": 14.358825,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "active",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "Famosa zona cuprífera de la República del Congo célebre por sus extraordinarios cristales verde esmeralda de dioptasa y plancheíta.",
+    "main_minerals": [
+      "Dioptasa",
+      "Plancheíta",
+      "Malaquita",
+      "Cerusita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-4307.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 4307,
+      "mindat_txt": "Mindouli, Mindouli District, Pool Department, Republic of the Congo",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-mz-tete",
+    "name": "Provincia de Tete (Mavuzi)",
+    "alt_names": [
+      "Tete",
+      "Mavuzi",
+      "Tata Mozambique"
+    ],
+    "district": "Moatize",
+    "sector": null,
+    "municipality": "Moatize",
+    "region": "Tete",
+    "country": "Mozambique",
+    "country_code": "MZ",
+    "continent": "Africa",
+    "latitude": -15.841389,
+    "longitude": 33.460556,
+    "altitude_m": null,
+    "mine_type": "outcrop",
+    "status": "historical",
+    "active_period": null,
+    "geology": null,
+    "description": "Región mineralógica de la provincia de Tete (Mozambique) conocida por sus pegmatitas, rutilo y silicatos azules como dumortierita.",
+    "main_minerals": [
+      "Dumortierita",
+      "Cuarzo",
+      "Rutilo"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-14734.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 14734,
+      "mindat_txt": "Mavusi (Mavuzi), Moatize District, Tete Province, Mozambique",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-mx-cerro-de-mercado",
+    "name": "Mina Cerro de Mercado (Durango)",
+    "alt_names": [
+      "Cerro de Mercado",
+      "Durango"
+    ],
+    "district": "Durango",
+    "sector": null,
+    "municipality": "Victoria de Durango",
+    "region": "Durango",
+    "country": "México",
+    "country_code": "MX",
+    "continent": "North America",
+    "latitude": 24.054459,
+    "longitude": -104.670868,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "active",
+    "active_period": "Siglo XVI–actualidad",
+    "geology": null,
+    "description": "Localidad mundial por excelencia de los cristales amarillos transparentes de fluorapatito sobre hematites y martita.",
+    "main_minerals": [
+      "Fluorapatito",
+      "Apatito",
+      "Hematites",
+      "Magnetita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-4589.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 4589,
+      "mindat_txt": "Cerro de Mercado Mine, Victoria de Durango, Cerro de los Remedios, Durango Municipality, Durango, Mexico",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-us-twin-creeks",
+    "name": "Mina Twin Creeks (Nevada)",
+    "alt_names": [
+      "Twin Creeks",
+      "Humboldt Nevada"
+    ],
+    "district": "Potosi Mining District",
+    "sector": null,
+    "municipality": "Golconda",
+    "region": "Nevada",
+    "country": "Estados Unidos",
+    "country_code": "US",
+    "continent": "North America",
+    "latitude": 41.22047,
+    "longitude": -117.165802,
+    "altitude_m": null,
+    "mine_type": "open_pit",
+    "status": "active",
+    "active_period": "Siglo XX–actualidad",
+    "geology": null,
+    "description": "Gran mina aurífera tipo Carlin en Nevada, famosa entre coleccionistas por sus excepcionales cristales de oropimente y rejalgar.",
+    "main_minerals": [
+      "Oropimente",
+      "Rejalgar",
+      "Estibina",
+      "Baritina"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-5578.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 5578,
+      "mindat_txt": "Twin Creeks Mine, Potosi Mining District, Osgood Mountains, Humboldt County, Nevada, USA",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-br-carnaiba-bahia",
+    "name": "Distrito de Carnaíba (Pindobaçu, Bahía)",
+    "alt_names": [
+      "Carnaíba",
+      "Bahia Esmeraldas"
+    ],
+    "district": "Carnaíba",
+    "sector": null,
+    "municipality": "Pindobaçu",
+    "region": "Bahía",
+    "country": "Brasil",
+    "country_code": "BR",
+    "continent": "South America",
+    "latitude": -10.7209,
+    "longitude": -40.449143,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "active",
+    "active_period": "1963–actualidad",
+    "geology": null,
+    "description": "Importante distrito esmeraldífero del estado de Bahía (Brasil) alojado en esquistos biotíticos con berilo, alejandrita y molibdenita.",
+    "main_minerals": [
+      "Esmeralda",
+      "Berilo",
+      "Alejandrita",
+      "Molibdenita"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-6823.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 6823,
+      "mindat_txt": "Carnaíba mining district, Pindobaçu, Bahia, Brazil",
+      "precision": "exacta"
+    },
+    "is_featured_zone": false
+  },
+  {
+    "slug": "col-cl-atacama-copiapo",
+    "name": "Distrito de Copiapó (Atacama)",
+    "alt_names": [
+      "Copiapó",
+      "Atacama"
+    ],
+    "district": "Copiapó",
+    "sector": null,
+    "municipality": "Copiapó",
+    "region": "Atacama",
+    "country": "Chile",
+    "country_code": "CL",
+    "continent": "South America",
+    "latitude": -27.817042,
+    "longitude": -70.408343,
+    "altitude_m": null,
+    "mine_type": "underground",
+    "status": "historical",
+    "active_period": "Siglo XIX–actualidad",
+    "geology": null,
+    "description": "Célebre región minera del desierto de Atacama (Chile) con ricos yacimientos oxidados de cobre, plata y fosfatos secundarios.",
+    "main_minerals": [
+      "Fosfosiderita",
+      "Atacamita",
+      "Crisocola",
+      "Plata nativa"
+    ],
+    "access_notes": null,
+    "external_url": "https://www.mindat.org/loc-647.html",
+    "metadata": {
+      "source": "mindat-v1",
+      "mindat_loc_id": 647,
+      "mindat_txt": "Dolores 1 mine, Copiapó, Copiapó Province, Atacama, Chile",
+      "precision": "aproximada"
+    },
+    "is_featured_zone": false
   }
 ]

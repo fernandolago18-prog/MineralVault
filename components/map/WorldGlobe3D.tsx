@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { Pause, Play, RotateCcw } from 'lucide-react'
+import { Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import { feature } from 'topojson-client'
-import worldAtlasData from 'world-atlas/countries-110m.json'
+import worldAtlasData from 'world-atlas/countries-50m.json'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import type { FeatureCollection, Geometry, Position } from 'geojson'
 import type { Continent, Mine } from '@/types/database'
@@ -51,11 +51,77 @@ interface WorldGlobe3DProps {
 }
 
 const GLOBE_RADIUS = 1.0
+const MIN_GLOBE_DIST = 1.14
+const MAX_GLOBE_DIST = 4.4
 const LABEL_CONTINENTS = CONTINENTS_CONFIG.filter(c => c.key !== 'Antarctica')
 
-function buildWorldTexture(activeContinent: Continent | 'all', compact = false): HTMLCanvasElement {
-  const width = compact ? 1024 : 2048
-  const height = compact ? 512 : 1024
+const COUNTRY_LABELS: Array<{ key: string; label: string; lat: number; lng: number }> = [
+  { key: 'es', label: 'España', lat: 40.3, lng: -3.7 },
+  { key: 'pt', label: 'Portugal', lat: 39.6, lng: -8.1 },
+  { key: 'fr', label: 'Francia', lat: 46.6, lng: 2.3 },
+  { key: 'it', label: 'Italia', lat: 42.6, lng: 12.6 },
+  { key: 'de', label: 'Alemania', lat: 51.1, lng: 10.4 },
+  { key: 'gb', label: 'Reino Unido', lat: 54.4, lng: -2.4 },
+  { key: 'ch', label: 'Suiza', lat: 46.8, lng: 8.2 },
+  { key: 'no', label: 'Noruega', lat: 62.5, lng: 10.0 },
+  { key: 'se', label: 'Suecia', lat: 62.2, lng: 15.6 },
+  { key: 'pl', label: 'Polonia', lat: 52.1, lng: 19.4 },
+  { key: 'cz', label: 'Rep. Checa', lat: 49.8, lng: 15.5 },
+  { key: 'ro', label: 'Rumanía', lat: 45.9, lng: 24.9 },
+  { key: 'bg', label: 'Bulgaria', lat: 42.7, lng: 25.5 },
+  { key: 'gr', label: 'Grecia', lat: 39.1, lng: 22.0 },
+  { key: 'xk', label: 'Kosovo', lat: 42.6, lng: 20.9 },
+  { key: 'ua', label: 'Ucrania', lat: 49.0, lng: 31.4 },
+  { key: 'tr', label: 'Turquía', lat: 39.0, lng: 35.2 },
+  { key: 'ru', label: 'Rusia', lat: 61.5, lng: 90.0 },
+  { key: 'kz', label: 'Kazajistán', lat: 48.0, lng: 67.2 },
+  { key: 'ma', label: 'Marruecos', lat: 31.8, lng: -6.2 },
+  { key: 'dz', label: 'Argelia', lat: 28.0, lng: 2.0 },
+  { key: 'eg', label: 'Egipto', lat: 26.8, lng: 30.8 },
+  { key: 'ng', label: 'Nigeria', lat: 9.1, lng: 8.7 },
+  { key: 'et', label: 'Etiopía', lat: 9.1, lng: 40.5 },
+  { key: 'cd', label: 'RD Congo', lat: -3.5, lng: 23.6 },
+  { key: 'tz', label: 'Tanzania', lat: -6.4, lng: 34.9 },
+  { key: 'zm', label: 'Zambia', lat: -13.1, lng: 27.8 },
+  { key: 'mz', label: 'Mozambique', lat: -18.7, lng: 35.5 },
+  { key: 'na', label: 'Namibia', lat: -22.6, lng: 17.1 },
+  { key: 'za', label: 'Sudáfrica', lat: -29.0, lng: 24.5 },
+  { key: 'mg', label: 'Madagascar', lat: -18.8, lng: 46.9 },
+  { key: 'us', label: 'EE. UU.', lat: 39.5, lng: -98.4 },
+  { key: 'ca', label: 'Canadá', lat: 57.5, lng: -106.0 },
+  { key: 'mx', label: 'México', lat: 23.6, lng: -102.5 },
+  { key: 'co', label: 'Colombia', lat: 4.6, lng: -74.1 },
+  { key: 'pe', label: 'Perú', lat: -9.5, lng: -75.0 },
+  { key: 'br', label: 'Brasil', lat: -13.5, lng: -51.9 },
+  { key: 'bo', label: 'Bolivia', lat: -16.3, lng: -63.6 },
+  { key: 'cl', label: 'Chile', lat: -30.5, lng: -71.0 },
+  { key: 'ar', label: 'Argentina', lat: -35.4, lng: -64.5 },
+  { key: 'uy', label: 'Uruguay', lat: -32.5, lng: -55.8 },
+  { key: 'cn', label: 'China', lat: 35.8, lng: 104.2 },
+  { key: 'mn', label: 'Mongolia', lat: 46.8, lng: 103.8 },
+  { key: 'jp', label: 'Japón', lat: 36.2, lng: 138.3 },
+  { key: 'in', label: 'India', lat: 22.0, lng: 79.0 },
+  { key: 'pk', label: 'Pakistán', lat: 30.4, lng: 69.3 },
+  { key: 'af', label: 'Afganistán', lat: 33.9, lng: 67.7 },
+  { key: 'ir', label: 'Irán', lat: 32.4, lng: 53.7 },
+  { key: 'sa', label: 'Arabia Saudí', lat: 23.9, lng: 45.1 },
+  { key: 'np', label: 'Nepal', lat: 28.4, lng: 84.1 },
+  { key: 'mm', label: 'Myanmar', lat: 21.9, lng: 96.0 },
+  { key: 'vn', label: 'Vietnam', lat: 15.9, lng: 107.6 },
+  { key: 'ph', label: 'Filipinas', lat: 12.9, lng: 121.8 },
+  { key: 'id', label: 'Indonesia', lat: -2.0, lng: 118.0 },
+  { key: 'au', label: 'Australia', lat: -25.3, lng: 133.8 },
+  { key: 'nz', label: 'Nueva Zelanda', lat: -41.5, lng: 172.5 },
+]
+
+function getBaseFov(aspect: number): number {
+  return aspect < 1 ? Math.min(54, 42 / Math.pow(Math.max(0.55, aspect), 0.38)) : 42
+}
+
+function buildWorldTexture(activeContinent: Continent | 'all', highRes = false): HTMLCanvasElement {
+  const width = highRes ? 4096 : 2048
+  const height = highRes ? 2048 : 1024
+  const scale = width / 2048
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -148,12 +214,12 @@ function buildWorldTexture(activeContinent: Continent | 'all', compact = false):
 
     if (isHighlighted) {
       ctx.fillStyle = 'rgba(197, 160, 89, 0.28)'
-      ctx.strokeStyle = 'rgba(229, 194, 118, 0.85)'
-      ctx.lineWidth = 1.6
+      ctx.strokeStyle = 'rgba(229, 194, 118, 0.88)'
+      ctx.lineWidth = 1.5 * scale
     } else {
       ctx.fillStyle = continent === 'Antarctica' ? '#1d2332' : '#242c3d'
-      ctx.strokeStyle = 'rgba(197, 160, 89, 0.44)'
-      ctx.lineWidth = 0.9
+      ctx.strokeStyle = 'rgba(197, 160, 89, 0.46)'
+      ctx.lineWidth = 0.85 * scale
     }
     ctx.fill('evenodd')
     ctx.stroke()
@@ -190,6 +256,8 @@ export default function WorldGlobe3D({
   const diveClockRefProp = useRef(diveClockRef)
   const isDivingRef = useRef(Boolean(diveTarget))
   const continentLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const countryLabelRefs = useRef<Record<string, HTMLSpanElement | null>>({})
+  const highResTextureRef = useRef(false)
   const [autoRotateEnabled, setAutoRotateEnabled] = useState(true)
   const autoRotateRef = useRef(true)
   const [hoverInfo, setHoverInfo] = useState<{
@@ -270,9 +338,12 @@ export default function WorldGlobe3D({
         controls.target.set(0, 0, 0)
         controls.enabled = true
       }
-      if (cam && cam.fov !== 42) {
-        cam.fov = 42
-        cam.updateProjectionMatrix()
+      if (cam) {
+        const baseFov = getBaseFov(cam.aspect || 1)
+        if (Math.abs(cam.fov - baseFov) > 0.05) {
+          cam.fov = baseFov
+          cam.updateProjectionMatrix()
+        }
       }
       if (starsRef.current) starsRef.current.scale.setScalar(1)
       if (pinsGroupRef.current) pinsGroupRef.current.scale.setScalar(1)
@@ -397,8 +468,7 @@ export default function WorldGlobe3D({
   // Redraw texture when continent highlight changes
   useEffect(() => {
     if (!globeTextureRef.current) return
-    const isCompact = typeof window !== 'undefined' && window.innerWidth <= 768
-    const nextCanvas = buildWorldTexture(activeContinent, isCompact)
+    const nextCanvas = buildWorldTexture(activeContinent, highResTextureRef.current)
     globeTextureRef.current.image = nextCanvas
     globeTextureRef.current.needsUpdate = true
   }, [activeContinent])
@@ -411,18 +481,18 @@ export default function WorldGlobe3D({
     const width = container.clientWidth || 640
     const heightPx = container.clientHeight || 520
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768
-    const sphereSegs = isMobileViewport ? 48 : 72
+    const sphereSegs = 64
 
     const scene = new THREE.Scene()
     // near = 0.005 evita cualquier recorte de geometría al rasar las nubes a baja órbita
-    const camera = new THREE.PerspectiveCamera(42, width / heightPx, 0.005, 100)
+    const camera = new THREE.PerspectiveCamera(getBaseFov(width / heightPx), width / heightPx, 0.005, 100)
     const initialCam = latLngToVector3Tuple(36.0, -4.0, 2.55)
     camera.position.set(...initialCam)
     camera.lookAt(0, 0, 0)
     cameraRef.current = camera
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobileViewport,
+      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
     })
@@ -481,8 +551,10 @@ export default function WorldGlobe3D({
     scene.add(stars)
     starsRef.current = stars
 
-    // Earth sphere with procedural TopoJSON canvas texture
-    const earthCanvas = buildWorldTexture(activeContinent, isMobileViewport)
+    // Earth sphere with procedural TopoJSON canvas texture (countries-50m)
+    const useHighRes = !isMobileViewport && renderer.capabilities.maxTextureSize >= 4096
+    highResTextureRef.current = useHighRes
+    const earthCanvas = buildWorldTexture(activeContinent, useHighRes)
     const earthTexture = new THREE.CanvasTexture(earthCanvas)
     earthTexture.colorSpace = THREE.SRGBColorSpace
     earthTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobileViewport ? 4 : 8)
@@ -681,9 +753,15 @@ export default function WorldGlobe3D({
     controls.enableDamping = true
     controls.dampingFactor = 0.06
     controls.enablePan = false
-    controls.minDistance = 1.38
-    controls.maxDistance = 4.2
+    controls.enableZoom = true
+    controls.zoomSpeed = 0.85
+    controls.minDistance = MIN_GLOBE_DIST
+    controls.maxDistance = MAX_GLOBE_DIST
     controls.rotateSpeed = 0.55
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_ROTATE,
+    }
     controls.autoRotate = activeContinent === 'all' && !selectedMineId && !diveTargetRef.current
     controls.autoRotateSpeed = 0.35
     controlsRef.current = controls
@@ -773,17 +851,25 @@ export default function WorldGlobe3D({
         const w = Math.max(100, entry.contentRect.width)
         const h = Math.max(100, entry.contentRect.height)
         camera.aspect = w / h
+        if (!diveStateRef.current.active) {
+          camera.fov = getBaseFov(w / h)
+        }
         camera.updateProjectionMatrix()
         renderer.setSize(w, h)
       }
     })
     resizeObserver.observe(container)
 
-    // Precompute continent anchor vectors for 2D projected DOM labels
+    // Precompute continent & country anchor vectors for 2D projected DOM labels
     const continentAnchors = LABEL_CONTINENTS.map(c => ({
       key: c.key,
       worldPos: new THREE.Vector3(...latLngToVector3Tuple(c.center[0], c.center[1], GLOBE_RADIUS + 0.03)),
       normal: new THREE.Vector3(...latLngToVector3Tuple(c.center[0], c.center[1], 1)).normalize(),
+    }))
+    const countryAnchors = COUNTRY_LABELS.map(c => ({
+      key: c.key,
+      worldPos: new THREE.Vector3(...latLngToVector3Tuple(c.lat, c.lng, GLOBE_RADIUS + 0.012)),
+      normal: new THREE.Vector3(...latLngToVector3Tuple(c.lat, c.lng, 1)).normalize(),
     }))
     const tempVec = new THREE.Vector3()
     const camDir = new THREE.Vector3()
@@ -853,7 +939,7 @@ export default function WorldGlobe3D({
         diveLookAt.copy(dive.endDir).multiplyScalar(0.82 * lookBlend)
         camera.lookAt(diveLookAt)
 
-        camera.fov = dive.startFov + (58 - dive.startFov) * zoomEased
+        camera.fov = dive.startFov + 16 * zoomEased
         camera.updateProjectionMatrix()
 
         // Activar progresivamente atmósfera Rayleigh + sistemas reales de nubes 3D y retraer pines 3D
@@ -884,28 +970,36 @@ export default function WorldGlobe3D({
           onDiveCompleteRef.current?.()
         }
       } else {
-        // Smooth camera fly-to target
+        // Smooth camera fly-to target (zoom buttons, continent chips, reset)
         if (cameraTargetRef.current.active) {
-          camera.position.lerp(cameraTargetRef.current.pos, 0.06)
-          if (camera.position.distanceTo(cameraTargetRef.current.pos) < 0.025) {
+          camera.position.lerp(cameraTargetRef.current.pos, 0.12)
+          if (camera.position.distanceTo(cameraTargetRef.current.pos) < 0.015) {
             cameraTargetRef.current.active = false
           }
         }
+        // Rotación proporcional a la distancia para inspección precisa de países al acercar zoom
+        const dist = camera.position.length()
+        const zoomT = Math.max(0, Math.min(1, (dist - MIN_GLOBE_DIST) / (2.6 - MIN_GLOBE_DIST)))
+        controls.rotateSpeed = 0.16 + zoomT * 0.42
         controls.update()
       }
 
       renderer.render(scene, camera)
 
-      // Project continent labels directly to DOM refs (zero React re-renders per frame)
+      // Project continent & country labels directly to DOM refs (zero React re-renders per frame)
       const viewW = renderer.domElement.clientWidth
       const viewH = renderer.domElement.clientHeight
       if (viewW > 0 && viewH > 0) {
+        const camDist = camera.position.length()
         camDir.copy(camera.position).normalize()
+
+        // Las etiquetas de continente se atenúan al acercar para dar paso limpio a los países
+        const contZoomFade = Math.max(0, Math.min(1, (camDist - 1.55) / (1.9 - 1.55)))
         for (const anchor of continentAnchors) {
           const el = continentLabelRefs.current[anchor.key]
           if (!el) continue
           const dot = anchor.normal.dot(camDir)
-          if (isDivingRef.current || dot < 0.2) {
+          if (isDivingRef.current || dot < 0.2 || contZoomFade <= 0.02) {
             el.style.opacity = '0'
             el.style.pointerEvents = 'none'
           } else {
@@ -913,8 +1007,25 @@ export default function WorldGlobe3D({
             const sx = (tempVec.x * 0.5 + 0.5) * viewW
             const sy = (-tempVec.y * 0.5 + 0.5) * viewH
             el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`
-            el.style.opacity = String(Math.min(1, (dot - 0.2) * 2.4))
-            el.style.pointerEvents = 'auto'
+            el.style.opacity = String(Math.min(1, (dot - 0.2) * 2.4) * contZoomFade)
+            el.style.pointerEvents = contZoomFade > 0.3 ? 'auto' : 'none'
+          }
+        }
+
+        // Las etiquetas de países aparecen suavemente al acercar el globo
+        const countryZoomFade = Math.max(0, Math.min(1, (2.08 - camDist) / (2.08 - 1.68)))
+        for (const anchor of countryAnchors) {
+          const el = countryLabelRefs.current[anchor.key]
+          if (!el) continue
+          const dot = anchor.normal.dot(camDir)
+          if (isDivingRef.current || countryZoomFade <= 0.02 || dot < 0.35) {
+            el.style.opacity = '0'
+          } else {
+            tempVec.copy(anchor.worldPos).project(camera)
+            const sx = (tempVec.x * 0.5 + 0.5) * viewW
+            const sy = (-tempVec.y * 0.5 + 0.5) * viewH
+            el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`
+            el.style.opacity = String(Math.min(1, (dot - 0.35) * 2.6) * countryZoomFade)
           }
         }
       }
@@ -1026,6 +1137,22 @@ export default function WorldGlobe3D({
     clickableMeshesRef.current = clickable
   }, [pins, selectedMineId])
 
+  const handleZoomStep = useCallback((factor: number) => {
+    const cam = cameraRef.current
+    if (!cam || isDivingRef.current) return
+    const baseVec = cameraTargetRef.current.active ? cameraTargetRef.current.pos : cam.position
+    const dir = baseVec.clone().normalize()
+    const nextDist = Math.max(MIN_GLOBE_DIST, Math.min(MAX_GLOBE_DIST, baseVec.length() * factor))
+    setAutoRotateEnabled(false)
+    if (controlsRef.current) {
+      controlsRef.current.autoRotate = false
+    }
+    cameraTargetRef.current = {
+      pos: dir.multiplyScalar(nextDist),
+      active: true,
+    }
+  }, [])
+
   const handleResetView = () => {
     onSelectContinent?.('all')
     cameraTargetRef.current = {
@@ -1042,7 +1169,7 @@ export default function WorldGlobe3D({
     <div style={{ position: 'relative', width: '100%', height, background: 'radial-gradient(circle at 50% 45%, #111522 0%, #07080c 72%)', overflow: 'hidden', touchAction: 'none' }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', touchAction: 'none' }} />
 
-      {/* Projected continent labels (60fps DOM-updated) */}
+      {/* Projected continent & country labels (60fps DOM-updated) */}
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 4 }}>
         {LABEL_CONTINENTS.map(c => (
           <button
@@ -1056,7 +1183,41 @@ export default function WorldGlobe3D({
             {c.shortLabel}
           </button>
         ))}
+        {COUNTRY_LABELS.map(c => (
+          <span
+            key={c.key}
+            ref={el => { countryLabelRefs.current[c.key] = el }}
+            className="globe-country-label"
+            style={{ opacity: 0, position: 'absolute', top: 0, left: 0 }}
+          >
+            {c.label}
+          </span>
+        ))}
       </div>
+
+      {/* Top-left Zoom controls (+ / -) */}
+      {!diveTarget && (
+        <div className="globe-zoom-controls" aria-label="Controles de zoom del globo">
+          <button
+            type="button"
+            className="globe-zoom-btn"
+            title="Acercar globo"
+            aria-label="Acercar globo"
+            onClick={() => handleZoomStep(0.76)}
+          >
+            <ZoomIn size={16} />
+          </button>
+          <button
+            type="button"
+            className="globe-zoom-btn"
+            title="Alejar globo"
+            aria-label="Alejar globo"
+            onClick={() => handleZoomStep(1.32)}
+          >
+            <ZoomOut size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Top-right compact HUD controls */}
       {!diveTarget && (
@@ -1169,7 +1330,7 @@ export default function WorldGlobe3D({
           pointerEvents: 'none',
         }}
       >
-        Arrastra para girar · Rueda para zoom · Clic en un pin
+        Arrastra para girar · Rueda / + − para zoom · Clic en un pin
       </div>
       )}
     </div>
