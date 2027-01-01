@@ -157,13 +157,7 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`
 
-const CLOUD_STEPS = 8
-
 function buildFragShader(): string {
-  const denom = (CLOUD_STEPS - 1).toFixed(1)
-  const sliceGap = (1.75 / (CLOUD_STEPS - 1)).toFixed(3)
-  const densityGain = '1.46'
-
   return `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -176,18 +170,17 @@ uniform float uProgress;
 
 void main() {
   float t = clamp(uProgress, 0.0, 1.0);
-  if (t <= 0.22 || t >= 0.80) {
+  if (t <= 0.18 || t >= 0.62) {
     gl_FragColor = vec4(0.0);
     return;
   }
 
-  vec2 fragUv = gl_FragCoord.xy / uResolution;
   float refRes = mix(min(uResolution.x, uResolution.y), max(uResolution.x, uResolution.y), 0.28);
   vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / refRes;
   float r = length(uv);
 
-  // Leve deriva aerodinámica natural al atravesar las capas atmosféricas
-  float swayAmp = sin(t * 3.14159265) * 0.016;
+  // Leve deriva aerodinámica natural al rozar la alta atmósfera
+  float swayAmp = sin(t * 3.14159265) * 0.012;
   vec2 camSway = vec2(sin(t * 4.4), cos(t * 3.3)) * swayAmp;
   vec3 rd = normalize(vec3((uv + camSway) * 1.22, 1.0));
 
@@ -199,134 +192,40 @@ void main() {
   vec3 accumPremul = vec3(0.0);
   float transmittance = 1.0;
 
-  // Altitud descendente continua atravesando un único banco de nubes compacto (salida limpia en t ~ 0.71)
-  float camZ = smoothstep(0.28, 0.74, t) * 4.75;
-
-  // 1. Inmersión húmeda de visibilidad cero durante el relevo Globo -> Satélite (t ~ 0.50..0.72)
-  if (t > 0.50 && t < 0.72) {
-    float fogIn = smoothstep(0.505, 0.568, t);
-    float fogOut = 1.0 - smoothstep(0.642, 0.715, t);
-    float fogCore = fogIn * fogOut;
-
-    vec4 mistA = texture2D(uNoise, fragUv * 0.85 + vec2(t * 0.16, -t * 0.11));
-    vec4 mistB = texture2D(uNoise, fragUv * 2.10 - vec2(t * 0.24, t * 0.15));
-    float vaporTex = mistA.r * 0.58 + mistB.b * 0.42;
-
-    float fogAlpha = clamp(fogCore * (0.86 + 0.24 * vaporTex), 0.0, 0.994);
-    if (t >= 0.568 && t <= 0.642) {
-      fogAlpha = max(fogAlpha, 0.994);
-    }
-
-    float baseCool = smoothstep(0.54, 0.70, t);
-    vec3 upperVapor = vec3(0.965, 0.982, 1.0);
-    vec3 lowerVapor = vec3(0.81, 0.875, 0.945);
-    vec3 vaporCol = mix(upperVapor, lowerVapor, baseCool);
-    vaporCol += vec3(0.03) * (vaporTex - 0.5) + vec3(0.035, 0.032, 0.025) * sunSpot * (1.0 - baseCool);
-
-    accumPremul += transmittance * clamp(vaporCol, 0.0, 1.0) * fogAlpha;
-    transmittance *= (1.0 - fogAlpha);
-  }
-
-  // 2. Dispersión óptica atmosférica Rayleigh + Mie solo al acercarse a la alta atmósfera
-  if (t > 0.24 && t < 0.66 && transmittance > 0.004) {
-    float atmoEnv = smoothstep(0.24, 0.48, t) * (1.0 - smoothstep(0.56, 0.66, t));
-    float limb = smoothstep(0.04, 0.94, r);
+  // 1. Dispersión óptica atmosférica Rayleigh + Mie temprana al rozar el limbo superior
+  if (t > 0.20 && t < 0.60 && transmittance > 0.004) {
+    float atmoEnv = smoothstep(0.20, 0.42, t) * (1.0 - smoothstep(0.46, 0.60, t));
+    float limb = smoothstep(0.08, 0.94, r);
 
     vec3 deepCobalt = vec3(0.08, 0.32, 0.72);
     vec3 cerulean = vec3(0.28, 0.61, 0.96);
     vec3 mieGlow = vec3(0.87, 0.95, 1.0);
 
     vec3 skyCol = mix(cerulean, deepCobalt, 0.35 + 0.45 * (1.0 - limb));
-    skyCol = mix(skyCol, mieGlow, clamp(sunSpot * 0.68 + limb * sunAlign * 0.38, 0.0, 0.92));
+    skyCol = mix(skyCol, mieGlow, clamp(sunSpot * 0.62 + limb * sunAlign * 0.34, 0.0, 0.90));
 
-    float skyAlpha = atmoEnv * clamp(0.16 + 0.64 * pow(limb, 1.25) + 0.18 * sunSpot, 0.0, 0.86);
+    float skyAlpha = atmoEnv * clamp(0.10 + 0.44 * pow(limb, 1.35) + 0.12 * sunSpot, 0.0, 0.56);
     accumPremul += transmittance * skyCol * skyAlpha;
     transmittance *= (1.0 - skyAlpha);
   }
 
-  // 3. Capa superior de cirros fibrosos de la tropopausa justo antes del banco principal
-  float cirrusZ = 1.28;
-  if (camZ < cirrusZ + 0.30 && t > 0.30 && t < 0.55 && transmittance > 0.004) {
+  // 2. Capa alta y sutil de cirros fibrosos que acompaña a las nubes del globo inicial (sin capa tardía antes del mapa)
+  float camZ = smoothstep(0.22, 0.56, t) * 2.10;
+  float cirrusZ = 1.25;
+  if (camZ < cirrusZ + 0.26 && t > 0.24 && t < 0.52 && transmittance > 0.004) {
     float dzC = cirrusZ - camZ;
-    float cEnv = smoothstep(0.30, 0.39, t) * smoothstep(-0.26, 0.10, dzC) * (1.0 - smoothstep(0.49, 0.55, t));
+    float cEnv = smoothstep(0.24, 0.34, t) * smoothstep(-0.24, 0.10, dzC) * (1.0 - smoothstep(0.45, 0.52, t));
     if (cEnv > 0.005) {
       float projC = max(0.10, dzC + 0.24);
       vec2 cUv = (rd.xy / rd.z) * (projC * 0.56) + vec2(0.17, 0.31);
       vec4 cn1 = texture2D(uNoise, cUv);
       vec4 cn2 = texture2D(uNoise, cUv * 2.6 + vec2(cn1.b * 0.05, -0.19));
-      float wisps = smoothstep(0.47, 0.85, cn1.a * 0.70 + cn2.b * 0.30);
-      float cAlpha = clamp(wisps * cEnv * 0.58, 0.0, 0.65);
-      vec3 cCol = mix(vec3(0.80, 0.90, 0.99), vec3(0.99, 0.995, 1.0), 0.45 + 0.55 * sunAlign);
+      float wisps = smoothstep(0.48, 0.85, cn1.a * 0.70 + cn2.b * 0.30);
+      float cAlpha = clamp(wisps * cEnv * 0.50, 0.0, 0.56);
+      vec3 cCol = mix(vec3(0.82, 0.91, 0.99), vec3(0.99, 0.995, 1.0), 0.45 + 0.55 * sunAlign);
       accumPremul += transmittance * cCol * cAlpha;
       transmittance *= (1.0 - cAlpha);
     }
-  }
-
-  // 4. Banco volumétrico único y cohesionado de cúmulos Perlin-Worley (sin segunda tanda al aterrizar)
-  if (t > 0.38 && t < 0.73 && transmittance > 0.004) {
-    for (int i = 0; i < ${CLOUD_STEPS}; i++) {
-      if (transmittance <= 0.004) break;
-
-      float fi = float(i);
-      float h = fi / ${denom};
-      float sliceZ = 2.15 + fi * ${sliceGap};
-      float dz = sliceZ - camZ;
-
-      if (dz > -0.26 && dz < 2.65) {
-        float sliceEnv = smoothstep(-0.26, 0.08, dz) * (1.0 - smoothstep(1.80, 2.65, dz));
-        sliceEnv *= smoothstep(0.38, 0.47, t) * (1.0 - smoothstep(0.66, 0.73, t));
-
-        float proj = max(0.095, dz + 0.21);
-        vec2 offset = vec2(fi * 0.382 + 0.11, fi * 0.618 + 0.27);
-        vec2 pUv = (rd.xy / rd.z) * (proj * 0.48) + offset;
-
-        vec4 nBase = texture2D(uNoise, pUv);
-        vec4 nDet = texture2D(uNoise, pUv * 3.1 + vec2(nBase.g * 0.065, -nBase.b * 0.065));
-
-        float rawCloud = nBase.r * 0.66 + nBase.g * 0.34;
-        float eroded = rawCloud - (1.0 - nDet.b) * 0.25 - (1.0 - nDet.g) * 0.09;
-
-        float threshold = mix(0.24, 0.35, h);
-        if (h > 0.35 && t > 0.58) {
-          float openProgress = smoothstep(0.58, 0.71, t);
-          float holeRadius = openProgress * (0.35 + h * 0.78);
-          float raggedDist = r + (nBase.g - 0.5) * 0.30 + (nDet.b - 0.5) * 0.14;
-          float clearing = 1.0 - smoothstep(holeRadius * 0.38, holeRadius + 0.30, raggedDist);
-          threshold += clearing * 0.62;
-        }
-
-        float density = smoothstep(threshold, threshold + 0.34, eroded);
-
-        if (density > 0.004) {
-          vec4 nSun = texture2D(uNoise, pUv + sunDir * 0.044);
-          float sunOcc = max(0.0, (nSun.r * 0.68 + nSun.g * 0.32) - threshold);
-          float beer = exp(-sunOcc * 3.35) * (1.0 - h * 0.46);
-          float powder = 1.0 - exp(-density * 4.1);
-          float directLight = clamp(beer * (0.42 + 0.78 * powder) + 0.14 * sunAlign, 0.0, 1.0);
-
-          vec3 baseShadow = mix(vec3(0.60, 0.70, 0.82), vec3(0.41, 0.51, 0.64), h);
-          vec3 sunlitTop = vec3(1.0, 0.992, 0.976);
-          vec3 cloudCol = mix(baseShadow, sunlitTop, smoothstep(0.06, 0.86, directLight));
-
-          float silverRim = (1.0 - smoothstep(0.0, 0.34, density)) * beer;
-          cloudCol += vec3(0.15, 0.16, 0.17) * silverRim;
-
-          float stepAlpha = clamp(density * sliceEnv * ${densityGain}, 0.0, 0.92);
-          accumPremul += transmittance * clamp(cloudCol, 0.0, 1.0) * stepAlpha;
-          transmittance *= (1.0 - stepAlpha);
-        }
-      }
-    }
-  }
-
-  // 5. Bruma atmosférica ultra-sutil justo al salir bajo la base de la nube (cielo 100% despejado desde t = 0.78)
-  if (t > 0.64 && t < 0.78 && transmittance > 0.004) {
-    float aerialEnv = smoothstep(0.64, 0.68, t) * (1.0 - smoothstep(0.71, 0.78, t));
-    float edgeMist = 0.45 + 0.55 * smoothstep(0.12, 0.95, r);
-    float aerialAlpha = clamp(aerialEnv * edgeMist * 0.15, 0.0, 0.15);
-    vec3 aerialCol = vec3(0.78, 0.88, 0.98);
-    accumPremul += transmittance * aerialCol * aerialAlpha;
-    transmittance *= (1.0 - aerialAlpha);
   }
 
   float finalAlpha = clamp(1.0 - transmittance, 0.0, 1.0);
@@ -348,37 +247,9 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string):
   return shader
 }
 
-function createFallbackCumulusSprite(): HTMLCanvasElement {
-  const size = 256
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const ctx = c.getContext('2d')!
-  const lobes: Array<[number, number, number, string, string]> = [
-    [134, 152, 78, 'rgba(176, 204, 232, 0.72)', 'rgba(176, 204, 232, 0)'],
-    [98, 146, 62, 'rgba(186, 212, 238, 0.65)', 'rgba(186, 212, 238, 0)'],
-    [126, 128, 86, 'rgba(238, 246, 255, 0.92)', 'rgba(222, 237, 252, 0)'],
-    [82, 122, 58, 'rgba(242, 248, 255, 0.88)', 'rgba(230, 242, 255, 0)'],
-    [172, 124, 60, 'rgba(240, 247, 255, 0.86)', 'rgba(226, 240, 254, 0)'],
-    [116, 98, 62, 'rgba(255, 255, 255, 0.96)', 'rgba(244, 249, 255, 0)'],
-    [154, 102, 52, 'rgba(255, 255, 255, 0.92)', 'rgba(242, 248, 255, 0)'],
-  ]
-  for (const [cx, cy, r, c0, c1] of lobes) {
-    const grad = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r)
-    grad.addColorStop(0, c0)
-    grad.addColorStop(0.55, c0.replace(/[\d.]+\)$/, m => `${(parseFloat(m) * 0.55).toFixed(3)})`))
-    grad.addColorStop(1, c1)
-    ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  return c
-}
-
 /**
- * Fallback Canvas 2D enriquecido (atmósfera azul + nubes cúmulo pre-renderizadas + niebla Mie)
- * para dispositivos móviles donde WebGL no esté disponible, falle el shader o se pierda el contexto.
+ * Fallback Canvas 2D ligero (solo resplandor atmosférico Rayleigh temprano,
+ * sin capa de nubes tardía antes de mostrar el mapa satelital).
  */
 function start2DFallback(
   canvas: HTMLCanvasElement,
@@ -386,24 +257,6 @@ function start2DFallback(
 ): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
-
-  const sprite = createFallbackCumulusSprite()
-  const GOLDEN_ANGLE = 2.399963229728653
-  const puffs = Array.from({ length: 18 }, (_, i) => {
-    const f = i / 18
-    return {
-      angle: i * GOLDEN_ANGLE + 0.55,
-      baseDist: i < 4 ? 0.04 : 0.08 + (i % 4) * 0.05,
-      spreadDist: i < 4 ? 0.48 + i * 0.14 : 0.95 + (i % 5) * 0.18,
-      startScale: 0.35 + (i % 3) * 0.1,
-      endScale: 2.85 + (i % 4) * 0.3,
-      startT: i < 4 ? 0.42 + i * 0.012 : 0.38 + f * 0.08,
-      endT: i < 4 ? 0.71 : 0.64 + f * 0.08,
-      alpha: i < 4 ? 0.92 : 0.72 + (i % 3) * 0.07,
-      rot: i * 0.85,
-      rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.06,
-    }
-  })
 
   let width = 1
   let height = 1
@@ -425,59 +278,17 @@ function start2DFallback(
     const t = getProgress()
     ctx.clearRect(0, 0, width, height)
 
-    const cx = width * 0.5
-    const cy = height * 0.5
-    const maxDim = Math.max(width, height)
-    const diag = Math.hypot(cx, cy)
-
-    if (t >= 0.24 && t <= 0.66) {
-      const atmoEnv = smoothstepJS(0.24, 0.48, t) * (1 - smoothstepJS(0.56, 0.66, t))
+    if (t >= 0.20 && t <= 0.60) {
+      const cx = width * 0.5
+      const cy = height * 0.5
+      const diag = Math.hypot(cx, cy)
+      const atmoEnv = smoothstepJS(0.20, 0.42, t) * (1 - smoothstepJS(0.46, 0.60, t))
       const grad = ctx.createRadialGradient(cx, cy, diag * 0.14, cx, cy, diag * 1.05)
-      grad.addColorStop(0, `rgba(60, 152, 255, ${(0.14 * atmoEnv).toFixed(3)})`)
-      grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.56 * atmoEnv).toFixed(3)})`)
-      grad.addColorStop(1, `rgba(176, 224, 255, ${(0.88 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(0, `rgba(60, 152, 255, ${(0.10 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.38 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(1, `rgba(176, 224, 255, ${(0.56 * atmoEnv).toFixed(3)})`)
       ctx.fillStyle = grad
       ctx.fillRect(0, 0, width, height)
-    }
-
-    if (t >= 0.38 && t <= 0.72) {
-      const baseSize = maxDim * 0.36
-      for (const p of puffs) {
-        if (t < p.startT || t > p.endT) continue
-        const local = clamp01((t - p.startT) / (p.endT - p.startT))
-        const alpha = p.alpha * smoothstepJS(0, 0.28, local) * (1 - smoothstepJS(0.68, 1, local))
-        if (alpha <= 0.01) continue
-        const depth = Math.pow(local, 1.45)
-        const scale = p.startScale + (p.endScale - p.startScale) * depth
-        const dist = diag * (p.baseDist + p.spreadDist * depth)
-        const drawW = baseSize * scale * 1.18
-        const drawH = baseSize * scale
-        ctx.save()
-        ctx.globalAlpha = clamp01(alpha)
-        ctx.translate(cx + Math.cos(p.angle) * dist, cy + Math.sin(p.angle) * dist)
-        ctx.rotate(p.rot + p.rotSpeed * local * 4)
-        ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.5, drawW, drawH)
-        ctx.restore()
-      }
-    }
-
-    if (t >= 0.505 && t <= 0.715) {
-      let mistAlpha = 0
-      if (t < 0.568) {
-        mistAlpha = smoothstepJS(0.505, 0.568, t) * 0.96
-      } else if (t <= 0.642) {
-        mistAlpha = 0.96
-      } else {
-        mistAlpha = (1 - smoothstepJS(0.642, 0.715, t)) * 0.96
-      }
-      if (mistAlpha > 0.01) {
-        const baseCool = smoothstepJS(0.54, 0.70, t)
-        const rC = Math.round(246 - 40 * baseCool)
-        const gC = Math.round(250 - 27 * baseCool)
-        const bC = Math.round(255 - 14 * baseCool)
-        ctx.fillStyle = `rgba(${rC}, ${gC}, ${bC}, ${mistAlpha.toFixed(3)})`
-        ctx.fillRect(0, 0, width, height)
-      }
     }
 
     if (t < 1) {

@@ -279,6 +279,7 @@ export default function WorldGlobe3D({
   const controlsRef = useRef<OrbitControls | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const pinsGroupRef = useRef<THREE.Group | null>(null)
+  const pinNodesRef = useRef<THREE.Group[]>([])
   const clickableMeshesRef = useRef<THREE.Mesh[]>([])
   const pinDisposablesRef = useRef<Array<{ dispose: () => void }>>([])
   const sharedPinGeosRef = useRef<{
@@ -911,12 +912,11 @@ export default function WorldGlobe3D({
       const t = clock.getElapsedTime()
       reentryMat.uniforms.uTime.value = t
 
-      // Pulsing Sierra Minera ring
-      if (pulseRingRef.current && pulseRingMatRef.current) {
-        const pulse = 1 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.6))
-        pulseRingRef.current.scale.setScalar(pulse)
-        pulseRingMatRef.current.opacity = 0.85 - 0.5 * (0.5 + 0.5 * Math.sin(t * 2.6))
-      }
+      const camDistNow = camera.position.length()
+      const altitude = Math.max(0.08, camDistNow - GLOBE_RADIUS)
+      const basePinScale = Math.max(0.14, Math.min(1.12, Math.pow(altitude / 1.55, 0.85)))
+      const pulse = 1 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.6))
+      let effectivePinScale = basePinScale
 
       const dive = diveStateRef.current
       if (dive.active) {
@@ -973,9 +973,11 @@ export default function WorldGlobe3D({
         // Velo atmosférico y nubes 3D retrasados para mantener continentes nítidos durante el acercamiento orbital
         reentryMat.uniforms.uReentry.value = smoothstep(0.36, 0.86, progress)
         const pinRetract = smoothstep(0.46, 0.78, progress)
-        pinsGroup.scale.setScalar(1 - 0.095 * pinRetract)
-        if (pulseRingMatRef.current) {
-          pulseRingMatRef.current.opacity *= 1 - pinRetract
+        effectivePinScale = basePinScale * (1 - 0.85 * pinRetract)
+        pinsGroup.scale.setScalar(1)
+        if (pulseRingRef.current && pulseRingMatRef.current) {
+          pulseRingRef.current.scale.setScalar(pulse * effectivePinScale)
+          pulseRingMatRef.current.opacity = (0.85 - 0.5 * (0.5 + 0.5 * Math.sin(t * 2.6))) * (1 - pinRetract)
         }
 
         const rimT = smoothstep(0.20, 0.90, progress)
@@ -1012,6 +1014,14 @@ export default function WorldGlobe3D({
         const zoomT = Math.max(0, Math.min(1, (dist - MIN_GLOBE_DIST) / (2.6 - MIN_GLOBE_DIST)))
         controls.rotateSpeed = 0.16 + zoomT * 0.42
         controls.update()
+        if (pulseRingRef.current && pulseRingMatRef.current) {
+          pulseRingRef.current.scale.setScalar(pulse * effectivePinScale)
+          pulseRingMatRef.current.opacity = 0.85 - 0.5 * (0.5 + 0.5 * Math.sin(t * 2.6))
+        }
+      }
+
+      for (const node of pinNodesRef.current) {
+        node.scale.setScalar(effectivePinScale)
       }
 
       renderer.render(scene, camera)
@@ -1075,6 +1085,7 @@ export default function WorldGlobe3D({
         d.dispose()
       }
       pinDisposablesRef.current = []
+      pinNodesRef.current = []
       clickableMeshesRef.current = []
       for (const d of disposables) {
         d.dispose()
@@ -1115,18 +1126,29 @@ export default function WorldGlobe3D({
     }
     const localDisposables: Array<{ dispose: () => void }> = []
     const clickable: THREE.Mesh[] = []
+    const nodes: THREE.Group[] = []
+    const upAxis = new THREE.Vector3(0, 1, 0)
+    const initScale = cameraRef.current
+      ? Math.max(0.14, Math.min(1.12, Math.pow(Math.max(0.08, cameraRef.current.position.length() - GLOBE_RADIUS) / 1.55, 0.85)))
+      : 1
 
-    // Sierra Minera beacon clickable core
+    // Sierra Minera beacon clickable core (anchored flush on surface for proportional scaling)
     const beaconDir = new THREE.Vector3(...latLngToVector3Tuple(SIERRA_MINERA_CENTER[0], SIERRA_MINERA_CENTER[1], 1)).normalize()
+    const beaconNode = new THREE.Group()
+    beaconNode.position.copy(beaconDir.clone().multiplyScalar(GLOBE_RADIUS))
+    beaconNode.quaternion.setFromUnitVectors(upAxis, beaconDir)
+    beaconNode.scale.setScalar(initScale)
     const beaconCore = new THREE.Mesh(shared.beaconHitGeo, shared.beaconHitMat)
-    beaconCore.position.copy(beaconDir.multiplyScalar(GLOBE_RADIUS + 0.018))
+    beaconCore.position.set(0, 0.018, 0)
     beaconCore.userData = {
       isSierraBeacon: true,
       label: 'Sierra Minera de La Unión',
       subtitle: 'Distrito destacado · Haz clic para explorar',
       count: pins.filter(p => p.mine?.is_featured_zone).reduce((acc, p) => acc + p.specimenCount, 0),
     }
-    pinsGroup.add(beaconCore)
+    beaconNode.add(beaconCore)
+    pinsGroup.add(beaconNode)
+    nodes.push(beaconNode)
     clickable.push(beaconCore)
 
     // Individual mine / specimen pins
@@ -1138,7 +1160,11 @@ export default function WorldGlobe3D({
 
       const surfaceVec = new THREE.Vector3(...latLngToVector3Tuple(pin.lat, pin.lng, GLOBE_RADIUS))
       const dir = surfaceVec.clone().normalize()
-      const tipVec = dir.clone().multiplyScalar(GLOBE_RADIUS + pinHeight)
+
+      const pinNode = new THREE.Group()
+      pinNode.position.copy(surfaceVec)
+      pinNode.quaternion.setFromUnitVectors(upAxis, dir)
+      pinNode.scale.setScalar(initScale)
 
       const stemMat = new THREE.MeshBasicMaterial({
         color: colorHex,
@@ -1147,27 +1173,29 @@ export default function WorldGlobe3D({
       })
       const stem = new THREE.Mesh(shared.stemGeo, stemMat)
       stem.scale.y = pinHeight / 0.055
-      stem.position.copy(dir.clone().multiplyScalar(GLOBE_RADIUS + pinHeight / 2))
-      stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
-      pinsGroup.add(stem)
+      stem.position.set(0, pinHeight / 2, 0)
+      pinNode.add(stem)
       localDisposables.push(stemMat)
 
       const headMat = new THREE.MeshBasicMaterial({ color: colorHex })
       const head = new THREE.Mesh(shared.pinGeo, headMat)
       head.scale.setScalar(isSelected ? 1.55 : hasSpecimens ? 1.25 : 0.88)
-      head.position.copy(tipVec)
+      head.position.set(0, pinHeight, 0)
       head.userData = { pin }
-      pinsGroup.add(head)
+      pinNode.add(head)
       localDisposables.push(headMat)
 
       // Esfera hitbox invisible más amplia para pulsación precisa con el dedo en smartphone
       const hitMesh = new THREE.Mesh(shared.hitGeo, shared.hitMat)
-      hitMesh.position.copy(tipVec)
+      hitMesh.position.set(0, pinHeight, 0)
       hitMesh.userData = { pin }
-      pinsGroup.add(hitMesh)
+      pinNode.add(hitMesh)
+      pinsGroup.add(pinNode)
+      nodes.push(pinNode)
       clickable.push(hitMesh)
     }
 
+    pinNodesRef.current = nodes
     pinDisposablesRef.current = localDisposables
     clickableMeshesRef.current = clickable
   }, [pins, selectedMineId])

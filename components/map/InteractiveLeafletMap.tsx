@@ -55,7 +55,15 @@ interface InteractiveLeafletMapProps {
   height?: string
 }
 
-function getTileConfig(baseLayer: BaseLayerKey, mode: 'world' | 'la-union') {
+interface TileConfig {
+  url: string
+  referenceUrl?: string
+  attribution: string
+  maxZoom: number
+  maxNativeZoom?: number
+}
+
+function getTileConfig(baseLayer: BaseLayerKey, mode: 'world' | 'la-union'): TileConfig {
   if (baseLayer === 'satellite') {
     return {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -78,10 +86,48 @@ function getTileConfig(baseLayer: BaseLayerKey, mode: 'world' | 'la-union') {
     }
   }
   return {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    referenceUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors',
     maxZoom: 19,
+    maxNativeZoom: 16,
   }
+}
+
+function applyTileLayers(
+  map: L.Map,
+  cfg: TileConfig,
+  tileLayerRef: { current: L.TileLayer | null },
+  referenceLayerRef: { current: L.TileLayer | null }
+): void {
+  if (referenceLayerRef.current) {
+    map.removeLayer(referenceLayerRef.current)
+    referenceLayerRef.current = null
+  }
+  if (tileLayerRef.current) {
+    map.removeLayer(tileLayerRef.current)
+    tileLayerRef.current = null
+  }
+
+  const base = L.tileLayer(cfg.url, {
+    attribution: cfg.attribution,
+    maxZoom: cfg.maxZoom,
+    ...(cfg.maxNativeZoom != null ? { maxNativeZoom: cfg.maxNativeZoom } : {}),
+    keepBuffer: 6,
+  }).addTo(map)
+  tileLayerRef.current = base
+
+  if (cfg.referenceUrl) {
+    const refLayer = L.tileLayer(cfg.referenceUrl, {
+      maxZoom: cfg.maxZoom,
+      ...(cfg.maxNativeZoom != null ? { maxNativeZoom: cfg.maxNativeZoom } : {}),
+      keepBuffer: 6,
+      pane: 'tilePane',
+    }).addTo(map)
+    referenceLayerRef.current = refLayer
+  }
+
+  base.bringToBack()
 }
 
 function getMineSvg(type: MineType | undefined): string {
@@ -169,6 +215,7 @@ export default function InteractiveLeafletMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const referenceLayerRef = useRef<L.TileLayer | null>(null)
   const markersLayerRef = useRef<L.LayerGroup | null>(null)
   const overlayLayerRef = useRef<L.LayerGroup | null>(null)
   const pickMarkerRef = useRef<L.Marker | null>(null)
@@ -237,12 +284,7 @@ export default function InteractiveLeafletMap({
     }
 
     const tileCfg = getTileConfig(baseLayer, mode)
-    const tileLayer = L.tileLayer(tileCfg.url, {
-      attribution: tileCfg.attribution,
-      maxZoom: tileCfg.maxZoom,
-      keepBuffer: 6,
-    }).addTo(map)
-    tileLayerRef.current = tileLayer
+    applyTileLayers(map, tileCfg, tileLayerRef, referenceLayerRef)
     tileLayerKeyRef.current = `${baseLayer}:${mode}`
 
     overlayLayerRef.current = L.layerGroup().addTo(map)
@@ -271,6 +313,15 @@ export default function InteractiveLeafletMap({
 
     mapRef.current = map
 
+    const updatePinScale = () => {
+      const z = map.getZoom()
+      const s = z <= 9 ? 0.92 : Math.max(0.58, 0.92 - (z - 9) * 0.042)
+      el.style.setProperty('--map-pin-scale', s.toFixed(3))
+    }
+    updatePinScale()
+    map.on('zoom', updatePinScale)
+    map.on('zoomend', updatePinScale)
+
     const resizeObserver = new ResizeObserver(() => {
       if (!mapRef.current || el.clientWidth <= 0 || el.clientHeight <= 0) return
       try {
@@ -291,6 +342,7 @@ export default function InteractiveLeafletMap({
       }
       mapRef.current = null
       tileLayerRef.current = null
+      referenceLayerRef.current = null
       tileLayerKeyRef.current = null
       didInitFocusRef.current = false
       markersLayerRef.current = null
@@ -315,16 +367,8 @@ export default function InteractiveLeafletMap({
     if (tileLayerKeyRef.current === nextKey) return
     tileLayerKeyRef.current = nextKey
     try {
-      if (tileLayerRef.current) {
-        map.removeLayer(tileLayerRef.current)
-      }
       const cfg = getTileConfig(baseLayer, mode)
-      tileLayerRef.current = L.tileLayer(cfg.url, {
-        attribution: cfg.attribution,
-        maxZoom: cfg.maxZoom,
-        keepBuffer: 6,
-      }).addTo(map)
-      tileLayerRef.current.bringToBack()
+      applyTileLayers(map, cfg, tileLayerRef, referenceLayerRef)
     } catch {
       // Ignore transient tile swap errors
     }
