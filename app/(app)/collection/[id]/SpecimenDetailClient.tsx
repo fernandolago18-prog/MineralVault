@@ -10,6 +10,7 @@ import { Star, Check, Trash2, CameraOff, X, RotateCw, MapPin } from 'lucide-reac
 import { processAndOrientImage } from '@/lib/images'
 import { getSafeHttpUrl } from '@/lib/security/validation'
 import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
+import { geocodeGenericOrigin } from '@/lib/geo/geocode-client'
 
 interface Props {
   item: CollectionItem & { mineral: Mineral }
@@ -65,10 +66,29 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
   const handleSave = async () => {
     setSaving(true)
     try {
+      let resolvedLocation = locationValue
+      if (
+        locationValue.origin.trim().length >= 2 &&
+        !locationValue.mine_id &&
+        (locationValue.origin_lat == null || locationValue.origin_lng == null)
+      ) {
+        const place = await geocodeGenericOrigin(locationValue.origin.trim())
+        if (place) {
+          resolvedLocation = {
+            ...locationValue,
+            origin_lat: place.lat,
+            origin_lng: place.lng,
+            origin_country: locationValue.origin_country ?? place.country,
+            origin_continent: locationValue.origin_continent ?? place.continent,
+          }
+          setLocationValue(resolvedLocation)
+        }
+      }
+
       const basePayload = {
         specimen_label: specimenLabel.trim() || null,
         quality:     quality || null,
-        origin:      locationValue.origin.trim() || null,
+        origin:      resolvedLocation.origin.trim() || null,
         acquired_at: acquiredAt || null,
         price_eur:   priceEur ? parseFloat(priceEur) : null,
         weight_g:    weightG  ? parseFloat(weightG)  : null,
@@ -80,11 +100,11 @@ export default function SpecimenDetailClient({ item, initialPhotos, driveConnect
         .from('user_collection') as any)
         .update({
           ...basePayload,
-          mine_id: locationValue.mine_id,
-          origin_lat: locationValue.origin_lat,
-          origin_lng: locationValue.origin_lng,
-          origin_country: locationValue.origin_country,
-          origin_continent: locationValue.origin_continent,
+          mine_id: resolvedLocation.mine_id,
+          origin_lat: resolvedLocation.origin_lat,
+          origin_lng: resolvedLocation.origin_lng,
+          origin_country: resolvedLocation.origin_country,
+          origin_continent: resolvedLocation.origin_continent,
         })
         .eq('id', item.id)
         .eq('user_id', userId)

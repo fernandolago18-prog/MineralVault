@@ -197,6 +197,7 @@ export default function MapAtlasClient({
   const [orbitalDive, setOrbitalDive] = useState<{
     id: string
     mine: Mine | null
+    orphanId: string | null
     lat: number
     lng: number
     initialZoom: number
@@ -358,6 +359,26 @@ export default function MapAtlasClient({
     })
   }, [mines, viewMode, activeContinent, activeSector, activeMineralFilter, onlyWithSpecimens, searchQuery, specimensByMineId])
 
+  const filteredOrphans = useMemo(() => {
+    const q = normStr(searchQuery)
+    return orphanSpecimens.filter(sp => {
+      if (viewMode === 'la-union') {
+        const lat = Number(sp.origin_lat)
+        const lng = Number(sp.origin_lng)
+        if (lat < 37.55 || lat > 37.66 || lng < -0.95 || lng > -0.76) return false
+      } else if (activeContinent !== 'all' && sp.origin_continent !== activeContinent) {
+        return false
+      }
+      if (q) {
+        const hay = normStr(
+          `${sp.specimen_label ?? ''} ${sp.mineral?.name_es ?? ''} ${sp.mineral?.name ?? ''} ${sp.origin ?? ''} ${sp.origin_country ?? ''}`
+        )
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [orphanSpecimens, viewMode, activeContinent, searchQuery])
+
   const selectedMine = useMemo(
     () => (selectedMineId ? mines.find(m => m.id === selectedMineId) ?? null : null),
     [mines, selectedMineId]
@@ -494,9 +515,15 @@ export default function MapAtlasClient({
       if (current.mine) {
         setHighlightedMineId(current.mine.id)
         setSelectedMineId(isMobile ? null : current.mine.id)
+        setSelectedOrphanId(null)
+      } else if (current.orphanId) {
+        setHighlightedMineId(null)
+        setSelectedMineId(null)
+        setSelectedOrphanId(isMobile ? null : current.orphanId)
       } else {
         setHighlightedMineId(null)
         setSelectedMineId(null)
+        setSelectedOrphanId(null)
       }
       diveClockRef.current = null
       setOrbitalDive(null)
@@ -529,6 +556,7 @@ export default function MapAtlasClient({
     setOrbitalDive({
       id: `${mine.id}-${Date.now()}`,
       mine,
+      orphanId: null,
       lat: mine.latitude,
       lng: mine.longitude,
       initialZoom,
@@ -547,6 +575,52 @@ export default function MapAtlasClient({
       mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, [activeContinent, activeSector, clearDiveTimer, handleDivePeak])
+
+  const startOrphanOrbitalDive = useCallback((sp: AtlasSpecimen) => {
+    const lat = Number(sp.origin_lat)
+    const lng = Number(sp.origin_lng)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+
+    clearDiveTimer()
+    const inSierra = lat >= 37.55 && lat <= 37.66 && lng >= -0.95 && lng <= -0.76
+    const targetMode: 'world' | 'la-union' = inSierra ? 'la-union' : 'world'
+    const initialZoom = inSierra ? 13 : 10
+    const finalZoom = inSierra ? 15 : 12
+
+    setSelectedMineId(null)
+    setSelectedOrphanId(null)
+    setHighlightedMineId(null)
+    setPickForNewMine(false)
+    setFocusCoords(null)
+    setBaseLayer('satellite')
+
+    if (activeContinent !== 'all' && sp.origin_continent && activeContinent !== sp.origin_continent) {
+      setActiveContinent('all')
+    }
+
+    diveClockRef.current = null
+    setViewMode('globe')
+    setOrbitalDive({
+      id: `orphan-${sp.id}-${Date.now()}`,
+      mine: null,
+      orphanId: sp.id,
+      lat,
+      lng,
+      initialZoom,
+      finalZoom,
+      targetMode,
+      startedAt: performance.now(),
+      fadingGlobe: false,
+    })
+
+    diveSafetyTimerRef.current = setTimeout(() => {
+      handleDivePeak()
+    }, 3400)
+
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [activeContinent, clearDiveTimer, handleDivePeak])
 
   const startSierraMineraDive = useCallback(() => {
     clearDiveTimer()
@@ -569,6 +643,7 @@ export default function MapAtlasClient({
     setOrbitalDive({
       id: `zone-sierra-minera-${Date.now()}`,
       mine: null,
+      orphanId: null,
       lat,
       lng,
       initialZoom: 11,
@@ -1120,8 +1195,14 @@ export default function MapAtlasClient({
                   if (pin.mine) {
                     startOrbitalDive(pin.mine)
                   } else if (pin.id.startsWith('orphan-')) {
-                    setSelectedMineId(null)
-                    setSelectedOrphanId(pin.id.replace('orphan-', ''))
+                    const orphanId = pin.id.replace('orphan-', '')
+                    const sp = orphanSpecimens.find(s => s.id === orphanId)
+                    if (sp) {
+                      startOrphanOrbitalDive(sp)
+                    } else {
+                      setSelectedMineId(null)
+                      setSelectedOrphanId(orphanId)
+                    }
                   }
                 }}
                 onOpenSierraMinera={startSierraMineraDive}
@@ -1420,20 +1501,49 @@ export default function MapAtlasClient({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <span className="badge badge-emerald">Ejemplar geolocalizado</span>
+                  <span className="badge badge-emerald">Ubicación genérica</span>
                   <h2 style={{ fontSize: '1.3rem', marginTop: '0.35rem' }}>
                     {selectedOrphan.specimen_label || selectedOrphan.mineral?.name_es || selectedOrphan.mineral?.name}
                   </h2>
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    {selectedOrphan.origin || selectedOrphan.origin_country || 'Ubicación personalizada'}
+                    {[
+                      selectedOrphan.origin,
+                      selectedOrphan.origin_country && !(selectedOrphan.origin ?? '').toLowerCase().includes(selectedOrphan.origin_country.toLowerCase())
+                        ? selectedOrphan.origin_country
+                        : null,
+                      selectedOrphan.origin_continent ? CONTINENT_LABELS[selectedOrphan.origin_continent] : null,
+                    ].filter(Boolean).join(' · ') || 'Ubicación personalizada'}
                   </p>
                 </div>
                 <button type="button" className="btn btn-ghost btn-icon" onClick={() => setSelectedOrphanId(null)}>
                   <X size={17} />
                 </button>
               </div>
-              <div className="scientific-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-gold)', background: 'var(--bg-void)', padding: '0.5rem 0.7rem', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xs)' }}>
-                {formatCoords(Number(selectedOrphan.origin_lat), Number(selectedOrphan.origin_lng), 5)}
+              <div
+                style={{
+                  background: 'var(--bg-void)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-xs)',
+                  padding: '0.55rem 0.7rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                }}
+              >
+                <div className="scientific-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-gold)' }}>
+                  {formatCoords(Number(selectedOrphan.origin_lat), Number(selectedOrphan.origin_lng), 5)}
+                </div>
+                {viewMode !== 'globe' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    title="Animación de descenso desde el espacio"
+                    onClick={() => startOrphanOrbitalDive(selectedOrphan)}
+                  >
+                    <Globe2 size={12} /> Descenso
+                  </button>
+                )}
               </div>
               <Link href={`/collection/${selectedOrphan.id}`} className="btn btn-primary btn-sm">
                 Abrir ficha del ejemplar
@@ -1525,12 +1635,13 @@ export default function MapAtlasClient({
               </div>
 
               <div className="map-mine-list">
-                {filteredMines.length === 0 ? (
+                {filteredMines.length === 0 && filteredOrphans.length === 0 ? (
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center', padding: '1.5rem 0.5rem' }}>
-                    No hay minas que coincidan con el filtro actual.
+                    No hay minas ni ubicaciones que coincidan con el filtro actual.
                   </p>
                 ) : (
-                  filteredMines.map(mine => {
+                  <>
+                  {filteredMines.map(mine => {
                     const count = specimensByMineId.get(mine.id)?.length ?? 0
                     const meta = getMineMeta(mine)
                     return (
@@ -1568,7 +1679,63 @@ export default function MapAtlasClient({
                         )}
                       </button>
                     )
-                  })
+                  })}
+
+                  {filteredOrphans.length > 0 && (
+                    <>
+                      <div style={{ fontSize: '0.62rem', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.07em', marginTop: filteredMines.length > 0 ? '0.65rem' : 0, marginBottom: '0.15rem' }}>
+                        Ubicaciones genéricas (pueblos / ciudades) ({filteredOrphans.length})
+                      </div>
+                      {filteredOrphans.map(sp => {
+                        const title = sp.specimen_label || sp.mineral?.name_es || sp.mineral?.name || 'Ejemplar'
+                        return (
+                          <button
+                            key={`orphan-row-${sp.id}`}
+                            type="button"
+                            className="map-mine-row"
+                            onClick={() => {
+                              if (viewMode === 'globe') {
+                                startOrphanOrbitalDive(sp)
+                              } else {
+                                setSelectedMineId(null)
+                                setHighlightedMineId(null)
+                                setSelectedOrphanId(sp.id)
+                                setFocusCoords({
+                                  lat: Number(sp.origin_lat),
+                                  lng: Number(sp.origin_lng),
+                                  zoom: 11,
+                                })
+                                if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                                  mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                                }
+                              }
+                            }}
+                          >
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                <span
+                                  style={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    flexShrink: 0,
+                                    background: '#34d399',
+                                  }}
+                                />
+                                <div style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {title}
+                                </div>
+                              </div>
+                              <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {sp.origin || sp.origin_country || 'Ubicación genérica'}
+                              </div>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </>
+                  )}
+                  </>
                 )}
               </div>
             </div>

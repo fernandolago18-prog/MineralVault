@@ -5,6 +5,7 @@ import type { Continent } from '@/types/database'
 import { Star, X } from 'lucide-react'
 import { processAndOrientImage } from '@/lib/images'
 import OriginLocationPicker, { type OriginLocationValue } from '@/components/map/OriginLocationPicker'
+import { geocodeGenericOrigin } from '@/lib/geo/geocode-client'
 
 interface AddSpecimenModalProps {
   isOpen: boolean
@@ -64,15 +65,33 @@ export default function AddSpecimenModal({ isOpen, onClose, onSave, mineralName 
       }
       setCompressingProgress(false)
 
+      let resolvedLocation = locationValue
+      if (
+        locationValue.origin.trim().length >= 2 &&
+        !locationValue.mine_id &&
+        (locationValue.origin_lat == null || locationValue.origin_lng == null)
+      ) {
+        const place = await geocodeGenericOrigin(locationValue.origin.trim())
+        if (place) {
+          resolvedLocation = {
+            ...locationValue,
+            origin_lat: place.lat,
+            origin_lng: place.lng,
+            origin_country: locationValue.origin_country ?? place.country,
+            origin_continent: locationValue.origin_continent ?? place.continent,
+          }
+        }
+      }
+
       await onSave({
         specimen_label: specimenLabel.trim() || null,
         acquired_at: acquiredAt || null,
-        origin: locationValue.origin.trim() || null,
-        mine_id: locationValue.mine_id,
-        origin_lat: locationValue.origin_lat,
-        origin_lng: locationValue.origin_lng,
-        origin_country: locationValue.origin_country,
-        origin_continent: locationValue.origin_continent,
+        origin: resolvedLocation.origin.trim() || null,
+        mine_id: resolvedLocation.mine_id,
+        origin_lat: resolvedLocation.origin_lat,
+        origin_lng: resolvedLocation.origin_lng,
+        origin_country: resolvedLocation.origin_country,
+        origin_continent: resolvedLocation.origin_continent,
         notes: notes.trim() || null,
         quality: quality || null,
         dimensions: dimensions.trim() || null,

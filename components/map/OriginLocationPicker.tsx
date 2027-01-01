@@ -2,11 +2,12 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
-import { MapPin, ChevronDown, ChevronUp, Crosshair, X, Check } from 'lucide-react'
+import { MapPin, ChevronDown, ChevronUp, Crosshair, X, Check, Search, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import type { Continent, Mine } from '@/types/database'
 import { CONTINENT_LABELS } from '@/types/database'
 import { LOCATION_PRESETS, formatCoords } from '@/lib/geo/continents'
+import { geocodeGenericOrigin, searchGenericPlaces, type GeocodedPlace } from '@/lib/geo/geocode-client'
 import { SIERRA_MINERA_SEED_MINES, mergeMinesWithSeed } from '@/lib/geo/sierra-minera-seed'
 
 const InteractiveLeafletMap = dynamic(() => import('./InteractiveLeafletMap'), {
@@ -92,6 +93,46 @@ export default function OriginLocationPicker({
   const [expanded, setExpanded] = useState(Boolean(value.origin_lat != null && value.origin_lng != null))
   const [showMiniMap, setShowMiniMap] = useState(false)
   const [miniMapMode, setMiniMapMode] = useState<'la-union' | 'world'>('la-union')
+  const [placeState, setPlaceState] = useState<{ query: string; items: GeocodedPlace[]; loading: boolean }>({
+    query: '',
+    items: [],
+    loading: false,
+  })
+  const [locatingNow, setLocatingNow] = useState(false)
+  const [locateMsg, setLocateMsg] = useState<string | null>(null)
+
+  const trimmedOrigin = value.origin.trim()
+  const placeSuggestions =
+    showSuggestions && trimmedOrigin.length >= 3 && placeState.query === trimmedOrigin
+      ? placeState.items
+      : []
+  const searchingPlaces =
+    showSuggestions && trimmedOrigin.length >= 3 && placeState.query === trimmedOrigin && placeState.loading
+
+  useEffect(() => {
+    const q = value.origin.trim()
+    if (!showSuggestions || q.length < 3) return
+
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setPlaceState(prev => ({ query: q, items: prev.query === q ? prev.items : [], loading: true }))
+      try {
+        const results = await searchGenericPlaces(q, controller.signal)
+        if (!controller.signal.aborted) {
+          setPlaceState({ query: q, items: results, loading: false })
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setPlaceState({ query: q, items: [], loading: false })
+        }
+      }
+    }, 380)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [value.origin, showSuggestions])
 
   const suggestions = useMemo(() => {
     const q = value.origin.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -122,8 +163,49 @@ export default function OriginLocationPicker({
       origin_country: mine.country,
       origin_continent: mine.continent,
     })
+    setLocateMsg(null)
     setShowSuggestions(false)
     setExpanded(true)
+  }
+
+  const applyPlace = (place: GeocodedPlace) => {
+    onChange({
+      origin: place.label,
+      mine_id: null,
+      origin_lat: place.lat,
+      origin_lng: place.lng,
+      origin_country: place.country,
+      origin_continent: place.continent,
+    })
+    setLocateMsg(null)
+    setShowSuggestions(false)
+    setExpanded(true)
+  }
+
+  const handleLocateOriginNow = async () => {
+    const q = value.origin.trim()
+    if (q.length < 2) return
+    setLocatingNow(true)
+    setLocateMsg(null)
+    try {
+      const place = await geocodeGenericOrigin(q, 4500)
+      if (!place) {
+        setLocateMsg('No se encontró ese lugar. Prueba añadiendo la provincia o país.')
+        setExpanded(true)
+        return
+      }
+      onChange({
+        ...value,
+        mine_id: null,
+        origin_lat: place.lat,
+        origin_lng: place.lng,
+        origin_country: place.country,
+        origin_continent: place.continent,
+      })
+      setExpanded(true)
+    } finally {
+      setLocatingNow(false)
+    }
   }
 
   const applyPreset = (presetId: string) => {
@@ -153,21 +235,24 @@ export default function OriginLocationPicker({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      {/* Origin text input + autocomplete */}
+      {/* Origin text input + autocomplete (mines + generic towns/cities) */}
       <div className="form-group" style={{ position: 'relative' }}>
-        <label htmlFor={`${idPrefix}-origin`}>Procedencia / Mina</label>
+        <label htmlFor={`${idPrefix}-origin`}>Procedencia / Mina, pueblo o ciudad</label>
         <input
           id={`${idPrefix}-origin`}
           className="input"
-          placeholder="Ej. Mina Agrupa Vicenta, Corta Brunita, Naica..."
+          placeholder="Ej. Mina Agrupa Vicenta, Lorca (Murcia), Granada, Naica..."
           value={value.origin}
           onFocus={() => setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 260)}
-          onChange={e => onChange({ ...value, origin: e.target.value, mine_id: null })}
+          onChange={e => {
+            setLocateMsg(null)
+            onChange({ ...value, origin: e.target.value, mine_id: null })
+          }}
           autoComplete="off"
         />
 
-        {showSuggestions && suggestions.length > 0 && (
+        {showSuggestions && (suggestions.length > 0 || placeSuggestions.length > 0 || searchingPlaces) && (
           <div
             style={{
               position: 'absolute',
@@ -180,50 +265,101 @@ export default function OriginLocationPicker({
               border: '1px solid var(--border-strong)',
               borderRadius: 'var(--radius-sm)',
               boxShadow: 'var(--shadow-lg)',
-              maxHeight: '220px',
+              maxHeight: '280px',
               overflowY: 'auto',
             }}
           >
-            <div style={{ padding: '0.35rem 0.65rem', fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--border-subtle)' }}>
-              Minas sugeridas (clic para geolocalizar)
-            </div>
-            {suggestions.map(mine => (
-              <button
-                key={mine.id}
-                type="button"
-                onPointerDown={e => {
-                  e.preventDefault()
-                  applyMine(mine)
-                }}
-                onClick={() => applyMine(mine)}
-                style={{
-                  width: '100%',
-                  textAlign: 'left',
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  padding: '0.6rem 0.75rem',
-                  minHeight: '42px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {mine.name}
-                  </div>
-                  <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {mine.sector || mine.district || mine.country}
-                  </div>
+            {suggestions.length > 0 && (
+              <>
+                <div style={{ padding: '0.35rem 0.65rem', fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--border-subtle)' }}>
+                  Minas catalogadas (clic para vincular)
                 </div>
-                <span style={{ fontSize: '0.62rem', color: 'var(--accent-gold)', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>
-                  {mine.latitude.toFixed(3)}, {mine.longitude.toFixed(3)}
-                </span>
-              </button>
-            ))}
+                {suggestions.map(mine => (
+                  <button
+                    key={mine.id}
+                    type="button"
+                    onPointerDown={e => {
+                      e.preventDefault()
+                      applyMine(mine)
+                    }}
+                    onClick={() => applyMine(mine)}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      background: 'transparent',
+                      border: 'none',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      padding: '0.55rem 0.75rem',
+                      minHeight: '42px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {mine.name}
+                      </div>
+                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {mine.sector || mine.district || mine.country}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--accent-gold)', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>
+                      {mine.latitude.toFixed(3)}, {mine.longitude.toFixed(3)}
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
+
+            {(placeSuggestions.length > 0 || searchingPlaces) && (
+              <>
+                <div style={{ padding: '0.35rem 0.65rem', fontSize: '0.6rem', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Search size={11} />
+                  <span>Pueblos, ciudades y zonas (ubicación genérica)</span>
+                  {searchingPlaces && <Loader2 size={11} style={{ marginLeft: 'auto', animation: 'spin 0.8s linear infinite' }} />}
+                </div>
+                {placeSuggestions.map(place => (
+                  <button
+                    key={place.id}
+                    type="button"
+                    onPointerDown={e => {
+                      e.preventDefault()
+                      applyPlace(place)
+                    }}
+                    onClick={() => applyPlace(place)}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      background: 'transparent',
+                      border: 'none',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      padding: '0.55rem 0.75rem',
+                      minHeight: '42px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {place.label}
+                      </div>
+                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {place.subtitle}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '0.62rem', color: '#34d399', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>
+                      {place.lat.toFixed(3)}, {place.lng.toFixed(3)}
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         )}
       </div>
@@ -266,6 +402,31 @@ export default function OriginLocationPicker({
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
 
+          {!hasCoords && value.origin.trim().length >= 2 && (
+            <button
+              type="button"
+              onClick={() => void handleLocateOriginNow()}
+              disabled={locatingNow}
+              style={{
+                background: 'rgba(52,211,153,0.12)',
+                border: '1px solid rgba(52,211,153,0.4)',
+                color: '#34d399',
+                borderRadius: 'var(--radius-xs)',
+                padding: '0.24rem 0.55rem',
+                fontSize: '0.64rem',
+                fontWeight: 600,
+                cursor: locatingNow ? 'wait' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                flexShrink: 0,
+              }}
+            >
+              {locatingNow ? <Loader2 size={12} style={{ animation: 'spin 0.8s linear infinite' }} /> : <Search size={12} />}
+              Ubicar lugar
+            </button>
+          )}
+
           {hasCoords && (
             <button
               type="button"
@@ -277,6 +438,12 @@ export default function OriginLocationPicker({
             </button>
           )}
         </div>
+
+        {locateMsg && (
+          <div style={{ marginTop: '0.45rem', fontSize: '0.68rem', color: '#f3c978' }}>
+            {locateMsg}
+          </div>
+        )}
 
         {expanded && (
           <div style={{ marginTop: '0.7rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -416,6 +583,15 @@ export default function OriginLocationPicker({
                   mode={miniMapMode}
                   baseLayer={miniMapMode === 'la-union' ? 'satellite' : 'dark'}
                   markers={[]}
+                  focusCoords={
+                    hasCoords
+                      ? {
+                          lat: value.origin_lat!,
+                          lng: value.origin_lng!,
+                          zoom: miniMapMode === 'la-union' ? 14 : 11,
+                        }
+                      : null
+                  }
                   pickMode
                   pickedCoords={hasCoords ? { lat: value.origin_lat!, lng: value.origin_lng! } : null}
                   onPickCoords={coords => {

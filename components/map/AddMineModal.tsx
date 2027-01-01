@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { X, MapPin } from 'lucide-react'
+import { X, MapPin, Search, Loader2 } from 'lucide-react'
 import type { Continent, Mine, MineStatus, MineType } from '@/types/database'
 import { CONTINENT_LABELS, MINE_STATUS_LABELS, MINE_TYPE_LABELS } from '@/types/database'
 import { SIERRA_MINERA_DISTRICT_NAME, SIERRA_MINERA_SECTORS, isSierraMineraMine } from '@/lib/geo/sierra-minera-seed'
 import { isValidLatLng, utm30NToLatLng } from '@/lib/geo/continents'
+import { geocodeGenericOrigin } from '@/lib/geo/geocode-client'
 
 interface AddMineModalProps {
   isOpen: boolean
@@ -50,8 +51,38 @@ export default function AddMineModal({
   const [accessNotes, setAccessNotes] = useState(editingMine?.access_notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [locatingPlace, setLocatingPlace] = useState(false)
 
   if (!isOpen) return null
+
+  const handleLocatePlace = async () => {
+    const q = name.trim()
+    if (q.length < 2) {
+      setError('Escribe primero el nombre del pueblo, ciudad o zona a buscar.')
+      return
+    }
+    setError(null)
+    setLocatingPlace(true)
+    try {
+      const place = await geocodeGenericOrigin(q, 4500)
+      if (!place) {
+        setError('No se encontraron coordenadas para ese lugar. Prueba añadiendo la provincia o país.')
+        return
+      }
+      setCoordMode('wgs84')
+      setLat(String(place.lat))
+      setLng(String(place.lng))
+      if (place.municipality) setMunicipality(place.municipality)
+      if (place.region) setRegion(place.region)
+      if (place.country) setCountry(place.country)
+      if (place.continent) setContinent(place.continent)
+      if (!editingMine && mineType === 'underground' && !/\bmina\b/i.test(q)) {
+        setMineType('other')
+      }
+    } finally {
+      setLocatingPlace(false)
+    }
+  }
 
   const handleUtmChange = (nextX: string, nextY: string) => {
     setUtmX(nextX)
@@ -148,7 +179,7 @@ export default function AddMineModal({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <MapPin size={18} style={{ color: 'var(--accent-gold)' }} />
-            <h3 style={{ fontSize: '1.15rem' }}>{editingMine ? 'Editar Mina / Yacimiento' : 'Añadir Mina / Yacimiento'}</h3>
+            <h3 style={{ fontSize: '1.15rem' }}>{editingMine ? 'Editar Mina / Ubicación' : 'Añadir Mina, Pueblo o Ciudad'}</h3>
           </div>
           <button type="button" onClick={onClose} className="btn btn-ghost btn-icon" aria-label="Cerrar">
             <X size={18} />
@@ -166,8 +197,29 @@ export default function AddMineModal({
           )}
 
           <div className="form-group">
-            <label htmlFor="mine-name">Nombre *</label>
-            <input id="mine-name" className="input" placeholder="Ej. Mina San Francisco Javier" value={name} onChange={e => setName(e.target.value)} required />
+            <label htmlFor="mine-name">Nombre de la mina, pueblo o ciudad *</label>
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <input
+                id="mine-name"
+                className="input"
+                style={{ flex: 1, minWidth: '180px' }}
+                placeholder="Ej. Mina San Francisco Javier, Lorca, Granada..."
+                value={name}
+                onChange={e => setName(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => void handleLocatePlace()}
+                disabled={locatingPlace}
+                title="Rellenar coordenadas automáticamente buscando el pueblo o ciudad"
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                {locatingPlace ? <Loader2 size={13} style={{ animation: 'spin 0.8s linear infinite' }} /> : <Search size={13} />}
+                Buscar pueblo/ciudad
+              </button>
+            </div>
           </div>
 
           {/* Coordinate input mode switcher */}
