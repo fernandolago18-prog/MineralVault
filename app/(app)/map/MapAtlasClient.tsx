@@ -47,7 +47,7 @@ import type { GlobePin } from '@/components/map/WorldGlobe3D'
 const ORBITAL_DIVE_TOTAL_MS = 5000
 const ORBITAL_DIVE_POST_PEAK_MS = 2080
 import type { BaseLayerKey, LaUnionLayersConfig, MapMarkerItem } from '@/components/map/InteractiveLeafletMap'
-import OrbitalDescentOverlay from '@/components/map/OrbitalDescentOverlay'
+import OrbitalDescentOverlay, { prewarmCloudNoise } from '@/components/map/OrbitalDescentOverlay'
 import AddMineModal from '@/components/map/AddMineModal'
 import ImportMinesModal from '@/components/map/ImportMinesModal'
 
@@ -206,15 +206,25 @@ export default function MapAtlasClient({
     fadingGlobe: boolean
   } | null>(null)
   const diveFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const diveSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const diveClockRef = useRef<number | null>(null)
+  const mapViewportRef = useRef<HTMLDivElement | null>(null)
   const orbitalDiveRef = useRef(orbitalDive)
 
   useEffect(() => {
     orbitalDiveRef.current = orbitalDive
   }, [orbitalDive])
 
+  // Precalentar el ruido Perlin-Worley en reposo para evitar congelaciones al tocar una mina en móvil
+  useEffect(() => {
+    const timer = setTimeout(() => prewarmCloudNoise(), 700)
+    return () => clearTimeout(timer)
+  }, [])
+
   useEffect(() => {
     return () => {
       if (diveFinishTimerRef.current) clearTimeout(diveFinishTimerRef.current)
+      if (diveSafetyTimerRef.current) clearTimeout(diveSafetyTimerRef.current)
     }
   }, [])
 
@@ -457,33 +467,42 @@ export default function MapAtlasClient({
       clearTimeout(diveFinishTimerRef.current)
       diveFinishTimerRef.current = null
     }
+    if (diveSafetyTimerRef.current) {
+      clearTimeout(diveSafetyTimerRef.current)
+      diveSafetyTimerRef.current = null
+    }
   }, [])
 
-  const finishOrbitalDiveNow = useCallback((dive: {
-    mine: Mine | null
-    lat: number
-    lng: number
-    finalZoom: number
-    targetMode: 'world' | 'la-union'
-  }) => {
-    clearDiveTimer()
-    setViewMode(dive.targetMode)
-    setBaseLayer('satellite')
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
-    if (dive.mine) {
-      setHighlightedMineId(dive.mine.id)
-      setSelectedMineId(isMobile ? null : dive.mine.id)
-    } else {
-      setHighlightedMineId(null)
-      setSelectedMineId(null)
+  const handleDivePeak = useCallback(() => {
+    const current = orbitalDiveRef.current
+    if (!current || current.fadingGlobe) return
+    if (diveSafetyTimerRef.current) {
+      clearTimeout(diveSafetyTimerRef.current)
+      diveSafetyTimerRef.current = null
     }
+    setOrbitalDive(prev => (prev ? { ...prev, fadingGlobe: true } : null))
     setFocusCoords({
-      lat: dive.lat,
-      lng: dive.lng,
-      zoom: dive.finalZoom,
+      lat: current.lat,
+      lng: current.lng,
+      zoom: current.finalZoom,
+      duration: 1.95,
     })
-    setOrbitalDive(null)
-  }, [clearDiveTimer])
+    if (diveFinishTimerRef.current) clearTimeout(diveFinishTimerRef.current)
+    diveFinishTimerRef.current = setTimeout(() => {
+      setViewMode(current.targetMode)
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
+      if (current.mine) {
+        setHighlightedMineId(current.mine.id)
+        setSelectedMineId(isMobile ? null : current.mine.id)
+      } else {
+        setHighlightedMineId(null)
+        setSelectedMineId(null)
+      }
+      diveClockRef.current = null
+      setOrbitalDive(null)
+      diveFinishTimerRef.current = null
+    }, ORBITAL_DIVE_POST_PEAK_MS)
+  }, [])
 
   const startOrbitalDive = useCallback((mine: Mine) => {
     clearDiveTimer()
@@ -505,21 +524,7 @@ export default function MapAtlasClient({
       setActiveSector('all')
     }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (prefersReducedMotion) {
-      finishOrbitalDiveNow({
-        mine,
-        lat: mine.latitude,
-        lng: mine.longitude,
-        finalZoom,
-        targetMode,
-      })
-      return
-    }
-
+    diveClockRef.current = null
     setViewMode('globe')
     setOrbitalDive({
       id: `${mine.id}-${Date.now()}`,
@@ -533,10 +538,15 @@ export default function MapAtlasClient({
       fadingGlobe: false,
     })
 
+    // Garantiza que el relevo Globo -> Satélite ocurra aunque WebGL falle en un dispositivo restringido
+    diveSafetyTimerRef.current = setTimeout(() => {
+      handleDivePeak()
+    }, 3400)
+
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [activeContinent, activeSector, clearDiveTimer, finishOrbitalDiveNow])
+  }, [activeContinent, activeSector, clearDiveTimer, handleDivePeak])
 
   const startSierraMineraDive = useCallback(() => {
     clearDiveTimer()
@@ -553,21 +563,7 @@ export default function MapAtlasClient({
       return
     }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (prefersReducedMotion) {
-      finishOrbitalDiveNow({
-        mine: null,
-        lat,
-        lng,
-        finalZoom: 13,
-        targetMode: 'la-union',
-      })
-      return
-    }
-
+    diveClockRef.current = null
     setFocusCoords(null)
     setViewMode('globe')
     setOrbitalDive({
@@ -582,36 +578,14 @@ export default function MapAtlasClient({
       fadingGlobe: false,
     })
 
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-  }, [clearDiveTimer, finishOrbitalDiveNow, viewMode])
+    diveSafetyTimerRef.current = setTimeout(() => {
+      handleDivePeak()
+    }, 3400)
 
-  const handleDivePeak = useCallback(() => {
-    const current = orbitalDiveRef.current
-    if (!current || current.fadingGlobe) return
-    setOrbitalDive(prev => (prev ? { ...prev, fadingGlobe: true } : null))
-    setFocusCoords({
-      lat: current.lat,
-      lng: current.lng,
-      zoom: current.finalZoom,
-      duration: 1.95,
-    })
-    clearDiveTimer()
-    diveFinishTimerRef.current = setTimeout(() => {
-      setViewMode(current.targetMode)
-      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
-      if (current.mine) {
-        setHighlightedMineId(current.mine.id)
-        setSelectedMineId(isMobile ? null : current.mine.id)
-      } else {
-        setHighlightedMineId(null)
-        setSelectedMineId(null)
-      }
-      setOrbitalDive(null)
-      diveFinishTimerRef.current = null
-    }, ORBITAL_DIVE_POST_PEAK_MS)
-  }, [clearDiveTimer])
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [clearDiveTimer, handleDivePeak, viewMode])
 
   const handleDiveComplete = useCallback(() => {
     handleDivePeak()
@@ -1062,9 +1036,9 @@ export default function MapAtlasClient({
 
       {/* Main split workspace: Map viewport + Inspector sidebar */}
       <div className="map-workspace">
-        <div className={`map-viewport-card ${orbitalDive ? 'is-orbital-diving' : ''}`}>
+        <div ref={mapViewportRef} className={`map-viewport-card ${orbitalDive ? 'is-orbital-diving' : ''}`}>
           {(viewMode !== 'globe' || Boolean(orbitalDive)) && (
-            <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 1, isolation: 'isolate' }}>
               <InteractiveLeafletMap
                 mode={orbitalDive ? orbitalDive.targetMode : viewMode === 'la-union' ? 'la-union' : 'world'}
                 baseLayer={orbitalDive ? 'satellite' : baseLayer}
@@ -1123,7 +1097,7 @@ export default function MapAtlasClient({
           )}
 
           {viewMode === 'globe' && (
-            <div className={orbitalDive ? `orbital-globe-layer ${orbitalDive.fadingGlobe ? 'is-fading' : ''}` : undefined} style={orbitalDive ? undefined : { width: '100%', height: '100%' }}>
+            <div className={`orbital-globe-layer ${orbitalDive?.fadingGlobe ? 'is-fading' : ''}`}>
               <WorldGlobe3D
                 pins={globePins}
                 activeContinent={activeContinent}
@@ -1138,6 +1112,7 @@ export default function MapAtlasClient({
                       }
                     : null
                 }
+                diveClockRef={diveClockRef}
                 onDivePeak={handleDivePeak}
                 onDiveComplete={handleDiveComplete}
                 onSelectContinent={setActiveContinent}
@@ -1158,6 +1133,7 @@ export default function MapAtlasClient({
             <OrbitalDescentOverlay
               startedAt={orbitalDive.startedAt}
               durationMs={ORBITAL_DIVE_TOTAL_MS}
+              diveClockRef={diveClockRef}
             />
           )}
         </div>

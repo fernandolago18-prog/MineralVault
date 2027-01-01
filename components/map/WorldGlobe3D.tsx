@@ -40,6 +40,7 @@ interface WorldGlobe3DProps {
   activeContinent: Continent | 'all'
   selectedMineId: string | null
   diveTarget?: { lat: number; lng: number; id: string; startedAt: number } | null
+  diveClockRef?: React.MutableRefObject<number | null>
   onDiveProgress?: (info: OrbitalDiveProgress) => void
   onDivePeak?: () => void
   onDiveComplete?: () => void
@@ -52,9 +53,9 @@ interface WorldGlobe3DProps {
 const GLOBE_RADIUS = 1.0
 const LABEL_CONTINENTS = CONTINENTS_CONFIG.filter(c => c.key !== 'Antarctica')
 
-function buildWorldTexture(activeContinent: Continent | 'all'): HTMLCanvasElement {
-  const width = 2048
-  const height = 1024
+function buildWorldTexture(activeContinent: Continent | 'all', compact = false): HTMLCanvasElement {
+  const width = compact ? 1024 : 2048
+  const height = compact ? 512 : 1024
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -171,6 +172,7 @@ export default function WorldGlobe3D({
   activeContinent,
   selectedMineId,
   diveTarget = null,
+  diveClockRef,
   onDiveProgress,
   onDivePeak,
   onDiveComplete,
@@ -185,6 +187,7 @@ export default function WorldGlobe3D({
   const onDiveProgressRef = useRef(onDiveProgress)
   const onDivePeakRef = useRef(onDivePeak)
   const onDiveCompleteRef = useRef(onDiveComplete)
+  const diveClockRefProp = useRef(diveClockRef)
   const isDivingRef = useRef(Boolean(diveTarget))
   const continentLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const [autoRotateEnabled, setAutoRotateEnabled] = useState(true)
@@ -307,7 +310,8 @@ export default function WorldGlobe3D({
     diveStateRef.current = {
       active: true,
       id: target.id,
-      startMs: target.startedAt || performance.now(),
+      // 0 arranca el reloj en el primer frame realmente pintado (evita saltos en móvil tras montar WebGL)
+      startMs: 0,
       durationMs: 3400,
       startDir,
       endDir,
@@ -339,6 +343,10 @@ export default function WorldGlobe3D({
   useEffect(() => {
     onDiveCompleteRef.current = onDiveComplete
   }, [onDiveComplete])
+
+  useEffect(() => {
+    diveClockRefProp.current = diveClockRef
+  }, [diveClockRef])
 
   // Start or reset orbital dive when diveTarget changes
   useEffect(() => {
@@ -389,7 +397,8 @@ export default function WorldGlobe3D({
   // Redraw texture when continent highlight changes
   useEffect(() => {
     if (!globeTextureRef.current) return
-    const nextCanvas = buildWorldTexture(activeContinent)
+    const isCompact = typeof window !== 'undefined' && window.innerWidth <= 768
+    const nextCanvas = buildWorldTexture(activeContinent, isCompact)
     globeTextureRef.current.image = nextCanvas
     globeTextureRef.current.needsUpdate = true
   }, [activeContinent])
@@ -401,6 +410,8 @@ export default function WorldGlobe3D({
 
     const width = container.clientWidth || 640
     const heightPx = container.clientHeight || 520
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768
+    const sphereSegs = isMobileViewport ? 48 : 72
 
     const scene = new THREE.Scene()
     // near = 0.005 evita cualquier recorte de geometría al rasar las nubes a baja órbita
@@ -411,15 +422,24 @@ export default function WorldGlobe3D({
     cameraRef.current = camera
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobileViewport,
       alpha: true,
       powerPreference: 'high-performance',
     })
     renderer.setSize(width, heightPx)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.15
     container.appendChild(renderer.domElement)
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault()
+      if (diveStateRef.current.active && !diveStateRef.current.peaked) {
+        diveStateRef.current.peaked = true
+        onDivePeakRef.current?.()
+      }
+    }
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false)
 
     // Lighting — uniforme desde cualquier ángulo (luces principales acopladas a la cámara)
     scene.add(camera)
@@ -462,13 +482,13 @@ export default function WorldGlobe3D({
     starsRef.current = stars
 
     // Earth sphere with procedural TopoJSON canvas texture
-    const earthCanvas = buildWorldTexture(activeContinent)
+    const earthCanvas = buildWorldTexture(activeContinent, isMobileViewport)
     const earthTexture = new THREE.CanvasTexture(earthCanvas)
     earthTexture.colorSpace = THREE.SRGBColorSpace
-    earthTexture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    earthTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobileViewport ? 4 : 8)
     globeTextureRef.current = earthTexture
 
-    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 72, 72)
+    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, sphereSegs, sphereSegs)
     const earthMat = new THREE.MeshStandardMaterial({
       map: earthTexture,
       roughness: 0.84,
@@ -477,8 +497,8 @@ export default function WorldGlobe3D({
     const earthMesh = new THREE.Mesh(earthGeo, earthMat)
     scene.add(earthMesh)
 
-    // Capa realista de dispersión atmosférica Rayleigh + sistemas sinópticos de nubes 3D (activa en reentrada orbital)
-    const reentryGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.011, 72, 72)
+    // Capa realista de dispersión atmosférica Rayleigh + sistemas sinópticos de nubes 3D (optimizada para GPU móvil y escritorio)
+    const reentryGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.011, sphereSegs, sphereSegs)
     const reentryMat = new THREE.ShaderMaterial({
       uniforms: {
         uReentry: { value: 0.0 },
@@ -522,13 +542,13 @@ export default function WorldGlobe3D({
           );
         }
 
-        float cloudFbm(vec3 p) {
+        float cloudFbm3(vec3 p) {
           float v = 0.0;
-          float a = 0.52;
-          for (int i = 0; i < 5; i++) {
+          float a = 0.56;
+          for (int i = 0; i < 3; i++) {
             v += a * valueNoise3(p);
-            p = p * 2.07 + vec3(13.1, 7.7, 5.3);
-            a *= 0.5;
+            p = p * 2.12 + vec3(13.1, 7.7, 5.3);
+            a *= 0.48;
           }
           return v;
         }
@@ -548,19 +568,17 @@ export default function WorldGlobe3D({
           vec3 rayleigh = mix(deepAtmo, midSky, smoothstep(0.0, 0.64, limb));
           rayleigh = mix(rayleigh, horizonGlow, smoothstep(0.50, 1.0, limb));
 
-          // Sistemas frontales de nubes 3D con domain-warping sin costuras sobre la esfera
-          vec3 q = vSpherePos * 4.6 + vec3(uTime * 0.008, -uTime * 0.004, 0.0);
-          float warp = cloudFbm(q * 0.85);
-          float f = cloudFbm(q + vec3(warp * 1.18));
-          float detail = cloudFbm(vSpherePos * 16.5 - vec3(warp * 0.6));
-          float cloudShape = f * 0.75 + detail * 0.25;
-          float cloudMask = smoothstep(0.46, 0.71, cloudShape);
+          // Sistemas frontales de nubes 3D con domain-warping ligero (3 octavas para 60fps en móvil)
+          vec3 q = vSpherePos * 4.8 + vec3(uTime * 0.008, -uTime * 0.004, 0.0);
+          float warp = valueNoise3(q * 0.9) * 0.65 + valueNoise3(q * 1.9 + vec3(4.2)) * 0.35;
+          float f = cloudFbm3(q + vec3(warp * 1.15));
+          float cloudMask = smoothstep(0.45, 0.72, f);
 
           vec3 sunView = normalize(vec3(0.42, 0.52, 0.74));
           float sunLit = clamp(dot(n, sunView) * 0.5 + 0.52, 0.28, 1.0);
           vec3 cloudShadow = vec3(0.58, 0.71, 0.86);
           vec3 cloudTop = vec3(0.98, 0.99, 1.0);
-          vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.48, 0.78, cloudShape) * sunLit);
+          vec3 cloudCol = mix(cloudShadow, cloudTop, smoothstep(0.47, 0.76, f) * sunLit);
 
           float atmoAlpha = uReentry * mix(0.52, 0.95, limb);
           float cloudAlpha = uReentry * cloudMask * 0.86;
@@ -627,10 +645,10 @@ export default function WorldGlobe3D({
       opacity: 0.9,
       depthWrite: false,
     })
-    const beaconHitGeo = new THREE.SphereGeometry(0.032, 16, 16)
+    const beaconHitGeo = new THREE.SphereGeometry(isMobileViewport ? 0.044 : 0.032, 16, 16)
     const beaconHitMat = new THREE.MeshBasicMaterial({ color: 0xe6c47a })
     const pinGeo = new THREE.SphereGeometry(0.014, 14, 14)
-    const hitGeo = new THREE.SphereGeometry(0.038, 10, 10)
+    const hitGeo = new THREE.SphereGeometry(isMobileViewport ? 0.058 : 0.038, 10, 10)
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
     const stemGeo = new THREE.CylinderGeometry(0.0025, 0.001, 0.055, 8)
     disposables.push(ringGeo, ringMat, beaconHitGeo, beaconHitMat, pinGeo, hitGeo, hitMat, stemGeo)
@@ -802,6 +820,12 @@ export default function WorldGlobe3D({
       const dive = diveStateRef.current
       if (dive.active) {
         const now = performance.now()
+        if (dive.startMs === 0) {
+          dive.startMs = now
+          if (diveClockRefProp.current) {
+            diveClockRefProp.current.current = now
+          }
+        }
         const progress = Math.min(1, (now - dive.startMs) / dive.durationMs)
 
         // Rotación suave + arco de planeo orbital oblicuo para ver la curvatura luminosa de la Tierra
@@ -905,6 +929,7 @@ export default function WorldGlobe3D({
       renderer.domElement.removeEventListener('pointermove', handlePointerMove)
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
       renderer.domElement.removeEventListener('pointerup', handlePointerUp)
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost, false)
       for (const d of pinDisposablesRef.current) {
         d.dispose()
       }

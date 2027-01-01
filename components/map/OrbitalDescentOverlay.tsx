@@ -5,13 +5,19 @@ import { useEffect, useRef } from 'react'
 interface OrbitalDescentOverlayProps {
   startedAt: number
   durationMs: number
+  diveClockRef?: React.MutableRefObject<number | null>
 }
 
-const NOISE_SIZE = 256
+const NOISE_SIZE = 128
 let cachedCloudNoiseBytes: Uint8Array | null = null
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v
+}
+
+function smoothstepJS(edge0: number, edge1: number, x: number): number {
+  const t = clamp01((x - edge0) / (edge1 - edge0))
+  return t * t * (3 - 2 * t)
 }
 
 function hash2Periodic(x: number, y: number, period: number, seed: number): number {
@@ -20,6 +26,11 @@ function hash2Periodic(x: number, y: number, period: number, seed: number): numb
   let h = Math.imul(px, 374761393) + Math.imul(py, 668265263) + Math.imul(seed, 1442695041)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+function pySeed(y: number, periodY: number): number {
+  const py = ((y % periodY) + periodY) % periodY
+  return Math.imul(py, 2246822519)
 }
 
 function periodicValueNoise(u: number, v: number, periodX: number, periodY: number, seed: number): number {
@@ -38,11 +49,6 @@ function periodicValueNoise(u: number, v: number, periodX: number, periodY: numb
   const d = hash2Periodic(ix + 1, iy + 1, periodX, seed + pySeed(iy + 1, periodY))
 
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
-}
-
-function pySeed(y: number, periodY: number): number {
-  const py = ((y % periodY) + periodY) % periodY
-  return Math.imul(py, 2246822519)
 }
 
 function periodicWorley(u: number, v: number, period: number, seed: number): number {
@@ -71,12 +77,13 @@ function periodicWorley(u: number, v: number, period: number, seed: number): num
 }
 
 /**
- * Genera (y cachea en memoria) una textura 256x256 RGBA repetible sin costuras
- * de ruido Perlin-Worley (técnica volumétrica estilo Horizon Zero Dawn / Flight Sim):
- *  - R: base cúmulo Perlin-Worley (lóbulos tipo coliflor + claros naturales)
- *  - G: billow Worley multifrecuencia (volumen interno)
- *  - B: FBM turbulento de alta frecuencia (erosión fractal de bordes)
- *  - A: campo anisotrópico de cirros fibrosos de gran altitud
+ * Genera (y cachea en memoria) una textura 128x128 RGBA repetible sin costuras
+ * de ruido Perlin-Worley (< 10ms incluso en smartphones modestos; el filtrado LINEAR
+ * de WebGL mantiene toda la suavidad volumétrica):
+ *  - R: base cúmulo Perlin-Worley
+ *  - G: billow Worley multifrecuencia
+ *  - B: FBM turbulento de alta frecuencia
+ *  - A: campo anisotrópico de cirros fibrosos
  */
 function getOrCreateCloudNoise(): Uint8Array {
   if (cachedCloudNoiseBytes) return cachedCloudNoiseBytes
@@ -100,7 +107,6 @@ function getOrCreateCloudNoise(): Uint8Array {
         periodicWorley(u, v, 8, 211) * 0.26 +
         periodicWorley(u, v, 16, 307) * 0.12
 
-      // Remapeo Perlin-Worley para cúmulos esponjosos con hendiduras nítidas
       const rawPW = (pLow + (1 - wLow) * 0.45) / (1.45 - wLow * 0.55)
       const perlinWorley = clamp01((rawPW * 0.62 + wLow * 0.52 - 0.24) / 0.72)
 
@@ -134,6 +140,18 @@ function getOrCreateCloudNoise(): Uint8Array {
   return bytes
 }
 
+/**
+ * Pre-genera en segundo plano la textura Perlin-Worley para eliminar cualquier pausa
+ * al pulsar una mina en smartphone.
+ */
+export function prewarmCloudNoise(): void {
+  try {
+    getOrCreateCloudNoise()
+  } catch {
+    // No bloquear el render inicial si falla el precalentamiento
+  }
+}
+
 const VERT_SRC = `
 attribute vec2 aPos;
 void main() {
@@ -141,7 +159,12 @@ void main() {
 }
 `
 
-const FRAG_SRC = `
+function buildFragShader(cloudSteps: number): string {
+  const denom = Math.max(1, cloudSteps - 1).toFixed(1)
+  const sliceGap = (3.06 / Math.max(1, cloudSteps - 1)).toFixed(3)
+  const densityGain = cloudSteps <= 6 ? '1.62' : '1.38'
+
+  return `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -177,11 +200,10 @@ void main() {
   vec3 accumPremul = vec3(0.0);
   float transmittance = 1.0;
 
-  // Altitud descendente continua de la cámara (0.0 = exosfera -> 6.5 = bajo la base nubosa)
+  // Altitud descendente continua de la cámara (0.0 = exosfera -> 6.55 = bajo la base nubosa)
   float camZ = pow(smoothstep(0.14, 0.96, t), 1.12) * 6.55;
 
-  // 1. Inmersión húmeda de visibilidad cero dentro del núcleo de la nube (t ~ 0.50..0.74)
-  //    Cubre al 100% el relevo Globo 3D -> Mapa Satelital Esri (~t = 0.585)
+  // 1. Inmersión húmeda de visibilidad cero dentro del núcleo de la nube (t ~ 0.48..0.77)
   if (t > 0.48 && t < 0.77) {
     float fogIn = smoothstep(0.485, 0.562, t);
     float fogOut = 1.0 - smoothstep(0.648, 0.765, t);
@@ -191,7 +213,6 @@ void main() {
     vec4 mistB = texture2D(uNoise, fragUv * 2.10 - vec2(t * 0.24, t * 0.15));
     float vaporTex = mistA.r * 0.58 + mistB.b * 0.42;
 
-    // En el pico (0.562..0.648) la opacidad supera 0.992; en los bordes muestra jirones vivos de vapor
     float fogAlpha = clamp(fogCore * (0.86 + 0.24 * vaporTex), 0.0, 0.994);
     if (t >= 0.562 && t <= 0.648) {
       fogAlpha = max(fogAlpha, 0.994);
@@ -224,7 +245,7 @@ void main() {
     transmittance *= (1.0 - skyAlpha);
   }
 
-  // 3. Capa superior de cirros fibrosos de cristales de hielo (altitud camZ ~ 1.75)
+  // 3. Capa superior de cirros fibrosos de cristales de hielo
   float cirrusZ = 1.78;
   if (camZ < cirrusZ + 0.38 && t > 0.18 && transmittance > 0.004) {
     float dzC = cirrusZ - camZ;
@@ -242,14 +263,14 @@ void main() {
     }
   }
 
-  // 4. Banco volumétrico 3D de 10 planos de cúmulos Perlin-Worley con auto-sombreado Beer-Lambert
+  // 4. Banco volumétrico 3D de cúmulos Perlin-Worley con auto-sombreado Beer-Lambert
   if (t > 0.28 && t < 0.96 && transmittance > 0.004) {
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < ${cloudSteps}; i++) {
       if (transmittance <= 0.004) break;
 
       float fi = float(i);
-      float h = fi / 9.0; // 0.0 = cima soleada del cúmulo, 1.0 = base gris-azulada inferior
-      float sliceZ = 2.42 + fi * 0.34;
+      float h = fi / ${denom};
+      float sliceZ = 2.42 + fi * ${sliceGap};
       float dz = sliceZ - camZ;
 
       if (dz > -0.30 && dz < 3.45) {
@@ -263,11 +284,9 @@ void main() {
         vec4 nBase = texture2D(uNoise, pUv);
         vec4 nDet = texture2D(uNoise, pUv * 3.1 + vec2(nBase.g * 0.065, -nBase.b * 0.065));
 
-        // Forma fractal de coliflor erosionada en los bordes (sin círculos suaves artificiales)
         float rawCloud = nBase.r * 0.66 + nBase.g * 0.34;
         float eroded = rawCloud - (1.0 - nDet.b) * 0.25 - (1.0 - nDet.g) * 0.09;
 
-        // Arriba: manto cerrado de estratocúmulos; abajo: claro fractal irregular abriéndose sobre la mina
         float threshold = mix(0.24, 0.35, h);
         if (h > 0.42 && t > 0.57) {
           float openProgress = smoothstep(0.57, 0.87, t);
@@ -280,7 +299,6 @@ void main() {
         float density = smoothstep(threshold, threshold + 0.34, eroded);
 
         if (density > 0.004) {
-          // Muestra desplazada hacia el sol para auto-sombreado volumétrico (ley de Beer-Lambert + efecto Powder)
           vec4 nSun = texture2D(uNoise, pUv + sunDir * 0.044);
           float sunOcc = max(0.0, (nSun.r * 0.68 + nSun.g * 0.32) - threshold);
           float beer = exp(-sunOcc * 3.35) * (1.0 - h * 0.46);
@@ -291,11 +309,10 @@ void main() {
           vec3 sunlitTop = vec3(1.0, 0.992, 0.976);
           vec3 cloudCol = mix(baseShadow, sunlitTop, smoothstep(0.06, 0.86, directLight));
 
-          // Borde plateado brillante (silver-lining) cuando la luz atraviesa flecos finos de nube
           float silverRim = (1.0 - smoothstep(0.0, 0.34, density)) * beer;
           cloudCol += vec3(0.15, 0.16, 0.17) * silverRim;
 
-          float stepAlpha = clamp(density * sliceEnv * 1.38, 0.0, 0.92);
+          float stepAlpha = clamp(density * sliceEnv * ${densityGain}, 0.0, 0.92);
           accumPremul += transmittance * clamp(cloudCol, 0.0, 1.0) * stepAlpha;
           transmittance *= (1.0 - stepAlpha);
         }
@@ -317,6 +334,7 @@ void main() {
   gl_FragColor = vec4(clamp(accumPremul, 0.0, 1.0), finalAlpha);
 }
 `
+}
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type)
@@ -330,15 +348,159 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string):
   return shader
 }
 
+function createFallbackCumulusSprite(): HTMLCanvasElement {
+  const size = 256
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')!
+  const lobes: Array<[number, number, number, string, string]> = [
+    [134, 152, 78, 'rgba(176, 204, 232, 0.72)', 'rgba(176, 204, 232, 0)'],
+    [98, 146, 62, 'rgba(186, 212, 238, 0.65)', 'rgba(186, 212, 238, 0)'],
+    [126, 128, 86, 'rgba(238, 246, 255, 0.92)', 'rgba(222, 237, 252, 0)'],
+    [82, 122, 58, 'rgba(242, 248, 255, 0.88)', 'rgba(230, 242, 255, 0)'],
+    [172, 124, 60, 'rgba(240, 247, 255, 0.86)', 'rgba(226, 240, 254, 0)'],
+    [116, 98, 62, 'rgba(255, 255, 255, 0.96)', 'rgba(244, 249, 255, 0)'],
+    [154, 102, 52, 'rgba(255, 255, 255, 0.92)', 'rgba(242, 248, 255, 0)'],
+  ]
+  for (const [cx, cy, r, c0, c1] of lobes) {
+    const grad = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r)
+    grad.addColorStop(0, c0)
+    grad.addColorStop(0.55, c0.replace(/[\d.]+\)$/, m => `${(parseFloat(m) * 0.55).toFixed(3)})`))
+    grad.addColorStop(1, c1)
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return c
+}
+
 /**
- * Descenso atmosférico y perforación volumétrica fotorrealista de nubes en WebGL:
- *  - Textura Perlin-Worley sin costuras cacheada en memoria
- *  - Integración radiativa front-to-back con ley de Beer-Lambert, silver-lining y niebla Mie
- *  - Apertura fractal de la base nubosa directamente sobre la imagen satelital de la mina
+ * Fallback Canvas 2D enriquecido (atmósfera azul + nubes cúmulo pre-renderizadas + niebla Mie)
+ * para dispositivos móviles donde WebGL no esté disponible, falle el shader o se pierda el contexto.
+ */
+function start2DFallback(
+  canvas: HTMLCanvasElement,
+  getProgress: () => number
+): () => void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return () => {}
+
+  const sprite = createFallbackCumulusSprite()
+  const GOLDEN_ANGLE = 2.399963229728653
+  const puffs = Array.from({ length: 18 }, (_, i) => {
+    const f = i / 18
+    return {
+      angle: i * GOLDEN_ANGLE + 0.55,
+      baseDist: i < 4 ? 0.04 : 0.08 + (i % 4) * 0.05,
+      spreadDist: i < 4 ? 0.48 + i * 0.14 : 0.95 + (i % 5) * 0.18,
+      startScale: 0.35 + (i % 3) * 0.1,
+      endScale: 2.85 + (i % 4) * 0.3,
+      startT: i < 4 ? 0.40 + i * 0.015 : 0.32 + f * 0.14,
+      endT: i < 4 ? 0.80 : 0.78 + f * 0.14,
+      alpha: i < 4 ? 0.92 : 0.72 + (i % 3) * 0.07,
+      rot: i * 0.85,
+      rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.06,
+    }
+  })
+
+  let width = 1
+  let height = 1
+
+  const updateSize = () => {
+    const parent = canvas.parentElement
+    width = Math.max(1, parent?.clientWidth || canvas.clientWidth || 360)
+    height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 360)
+    canvas.width = width
+    canvas.height = height
+  }
+
+  updateSize()
+  const ro = new ResizeObserver(updateSize)
+  if (canvas.parentElement) ro.observe(canvas.parentElement)
+
+  let rafId = 0
+  const draw = () => {
+    const t = getProgress()
+    ctx.clearRect(0, 0, width, height)
+
+    const cx = width * 0.5
+    const cy = height * 0.5
+    const maxDim = Math.max(width, height)
+    const diag = Math.hypot(cx, cy)
+
+    if (t >= 0.10 && t <= 0.68) {
+      const atmoEnv = smoothstepJS(0.10, 0.40, t) * (1 - smoothstepJS(0.54, 0.68, t))
+      const grad = ctx.createRadialGradient(cx, cy, diag * 0.14, cx, cy, diag * 1.05)
+      grad.addColorStop(0, `rgba(60, 152, 255, ${(0.14 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(0.65, `rgba(52, 142, 245, ${(0.56 * atmoEnv).toFixed(3)})`)
+      grad.addColorStop(1, `rgba(176, 224, 255, ${(0.88 * atmoEnv).toFixed(3)})`)
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, width, height)
+    }
+
+    if (t >= 0.28 && t <= 0.96) {
+      const baseSize = maxDim * 0.36
+      for (const p of puffs) {
+        if (t < p.startT || t > p.endT) continue
+        const local = clamp01((t - p.startT) / (p.endT - p.startT))
+        const alpha = p.alpha * smoothstepJS(0, 0.28, local) * (1 - smoothstepJS(0.68, 1, local))
+        if (alpha <= 0.01) continue
+        const depth = Math.pow(local, 1.45)
+        const scale = p.startScale + (p.endScale - p.startScale) * depth
+        const dist = diag * (p.baseDist + p.spreadDist * depth)
+        const drawW = baseSize * scale * 1.18
+        const drawH = baseSize * scale
+        ctx.save()
+        ctx.globalAlpha = clamp01(alpha)
+        ctx.translate(cx + Math.cos(p.angle) * dist, cy + Math.sin(p.angle) * dist)
+        ctx.rotate(p.rot + p.rotSpeed * local * 4)
+        ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.5, drawW, drawH)
+        ctx.restore()
+      }
+    }
+
+    if (t >= 0.49 && t <= 0.78) {
+      let mistAlpha = 0
+      if (t < 0.565) {
+        mistAlpha = smoothstepJS(0.49, 0.565, t) * 0.96
+      } else if (t <= 0.65) {
+        mistAlpha = 0.96
+      } else {
+        mistAlpha = (1 - smoothstepJS(0.65, 0.78, t)) * 0.96
+      }
+      if (mistAlpha > 0.01) {
+        const baseCool = smoothstepJS(0.55, 0.73, t)
+        const rC = Math.round(246 - 40 * baseCool)
+        const gC = Math.round(250 - 27 * baseCool)
+        const bC = Math.round(255 - 14 * baseCool)
+        ctx.fillStyle = `rgba(${rC}, ${gC}, ${bC}, ${mistAlpha.toFixed(3)})`
+        ctx.fillRect(0, 0, width, height)
+      }
+    }
+
+    if (t < 1) {
+      rafId = requestAnimationFrame(draw)
+    }
+  }
+
+  rafId = requestAnimationFrame(draw)
+
+  return () => {
+    cancelAnimationFrame(rafId)
+    ro.disconnect()
+  }
+}
+
+/**
+ * Descenso atmosférico y perforación volumétrica fotorrealista de nubes en WebGL
+ * con fallback enriquecido en Canvas 2D y sincronización exacta con el primer frame del Globo 3D.
  */
 export default function OrbitalDescentOverlay({
   startedAt,
   durationMs,
+  diveClockRef,
 }: OrbitalDescentOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -346,40 +508,62 @@ export default function OrbitalDescentOverlay({
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const gl = canvas.getContext('webgl', {
+    let localFallbackStart: number | null = null
+    const getProgress = () => {
+      const now = performance.now()
+      const syncedStart = diveClockRef?.current
+      if (syncedStart != null) {
+        return clamp01((now - syncedStart) / durationMs)
+      }
+      // Esperar brevemente al primer frame real del globo 3D (evita saltos en móvil)
+      if (now - startedAt < 900) {
+        return 0
+      }
+      // Si el globo WebGL nunca arrancó, avanzar igualmente con reloj propio
+      if (localFallbackStart == null) {
+        localFallbackStart = now
+      }
+      return clamp01((now - localFallbackStart) / durationMs)
+    }
+
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 768 || (canvas.parentElement?.clientWidth ?? 999) <= 768)
+
+    let cleanupFallback: (() => void) | null = null
+    let disposed = false
+
+    const gl = (canvas.getContext('webgl', {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,
       powerPreference: 'high-performance',
-    })
+    }) ||
+      canvas.getContext('experimental-webgl', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+      })) as WebGLRenderingContext | null
 
-    // Fallback ligero 2D únicamente si el dispositivo no expone WebGL
     if (!gl) {
-      const ctx2d = canvas.getContext('2d')
-      if (!ctx2d) return
-      let rafFallback = 0
-      const drawFallback = () => {
-        const t = clamp01((performance.now() - startedAt) / durationMs)
-        const w = (canvas.width = canvas.clientWidth || 640)
-        const h = (canvas.height = canvas.clientHeight || 480)
-        ctx2d.clearRect(0, 0, w, h)
-        if (t > 0.15 && t < 0.92) {
-          const env = Math.sin(clamp01((t - 0.15) / 0.77) * Math.PI)
-          ctx2d.fillStyle = `rgba(225, 239, 255, ${(env * 0.92).toFixed(3)})`
-          ctx2d.fillRect(0, 0, w, h)
-        }
-        if (t < 1) rafFallback = requestAnimationFrame(drawFallback)
-      }
-      rafFallback = requestAnimationFrame(drawFallback)
-      return () => cancelAnimationFrame(rafFallback)
+      return start2DFallback(canvas, getProgress)
     }
 
+    const cloudSteps = isMobile ? 6 : 10
     const vert = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC)
-    const frag = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC)
+    const frag = compileShader(gl, gl.FRAGMENT_SHADER, buildFragShader(cloudSteps))
     const program = gl.createProgram()
-    if (!vert || !frag || !program) return
+
+    if (!vert || !frag || !program) {
+      if (vert) gl.deleteShader(vert)
+      if (frag) gl.deleteShader(frag)
+      if (program) gl.deleteProgram(program)
+      return start2DFallback(canvas, getProgress)
+    }
 
     gl.attachShader(program, vert)
     gl.attachShader(program, frag)
@@ -388,7 +572,7 @@ export default function OrbitalDescentOverlay({
       gl.deleteProgram(program)
       gl.deleteShader(vert)
       gl.deleteShader(frag)
-      return
+      return start2DFallback(canvas, getProgress)
     }
 
     const quadBuffer = gl.createBuffer()
@@ -427,7 +611,7 @@ export default function OrbitalDescentOverlay({
       const parent = canvas.parentElement
       const cssW = Math.max(1, parent?.clientWidth || canvas.clientWidth || 640)
       const cssH = Math.max(1, parent?.clientHeight || canvas.clientHeight || 480)
-      const dpr = cssW <= 768 ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.5)
+      const dpr = cssW <= 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
       const pxW = Math.round(cssW * dpr)
       const pxH = Math.round(cssH * dpr)
       if (canvas.width !== pxW || canvas.height !== pxH) {
@@ -450,9 +634,22 @@ export default function OrbitalDescentOverlay({
     gl.uniform1i(uNoiseLoc, 0)
 
     let rafId = 0
-    const render = () => {
-      const t = clamp01((performance.now() - startedAt) / durationMs)
+    let contextLost = false
 
+    const handleContextLost = (e: Event) => {
+      e.preventDefault()
+      if (disposed || contextLost) return
+      contextLost = true
+      cancelAnimationFrame(rafId)
+      cleanupFallback = start2DFallback(canvas, getProgress)
+    }
+    canvas.addEventListener('webglcontextlost', handleContextLost, false)
+
+    const render = () => {
+      if (disposed || contextLost) return
+      const t = getProgress()
+
+      gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform2f(uResLoc, canvas.width, canvas.height)
@@ -467,15 +664,20 @@ export default function OrbitalDescentOverlay({
     rafId = requestAnimationFrame(render)
 
     return () => {
+      disposed = true
       cancelAnimationFrame(rafId)
       resizeObserver.disconnect()
-      if (noiseTex) gl.deleteTexture(noiseTex)
-      if (quadBuffer) gl.deleteBuffer(quadBuffer)
-      gl.deleteProgram(program)
-      gl.deleteShader(vert)
-      gl.deleteShader(frag)
+      canvas.removeEventListener('webglcontextlost', handleContextLost, false)
+      cleanupFallback?.()
+      if (!contextLost) {
+        if (noiseTex) gl.deleteTexture(noiseTex)
+        if (quadBuffer) gl.deleteBuffer(quadBuffer)
+        gl.deleteProgram(program)
+        gl.deleteShader(vert)
+        gl.deleteShader(frag)
+      }
     }
-  }, [startedAt, durationMs])
+  }, [startedAt, durationMs, diveClockRef])
 
   return (
     <div className="orbital-descent-overlay" aria-hidden="true">

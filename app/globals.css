@@ -1332,6 +1332,7 @@ label {
   height: calc(100dvh - 235px);
   max-height: 780px;
   position: relative;
+  isolation: isolate;
 }
 
 .map-inspector {
