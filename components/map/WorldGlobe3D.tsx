@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
-import { feature } from 'topojson-client'
+import { feature, mesh } from 'topojson-client'
 import worldAtlasData from 'world-atlas/countries-50m.json'
 import type { Topology, GeometryCollection } from 'topojson-specification'
-import type { FeatureCollection, Geometry, Position } from 'geojson'
+import type { FeatureCollection, Geometry, MultiLineString, Position } from 'geojson'
 import type { Continent, Mine } from '@/types/database'
 import { CONTINENT_LABELS } from '@/types/database'
 import {
@@ -118,10 +118,95 @@ function getBaseFov(aspect: number): number {
   return aspect < 1 ? Math.min(54, 42 / Math.pow(Math.max(0.55, aspect), 0.38)) : 42
 }
 
+interface VectorGlobeBuffers {
+  coastPositions: Float32Array
+  borderPositions: Float32Array
+  graticulePositions: Float32Array
+  equatorPositions: Float32Array
+}
+
+let cachedVectorGlobeBuffers: VectorGlobeBuffers | null = null
+
+function pushSubdividedLine(
+  out: number[],
+  lng0: number,
+  lat0: number,
+  lng1: number,
+  lat1: number,
+  radius: number
+): void {
+  const dlng = lng1 - lng0
+  const dlat = lat1 - lat0
+  if (Math.abs(dlng) > 180) return
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dlng), Math.abs(dlat)) / 2.2))
+  let prev = latLngToVector3Tuple(lat0, lng0, radius)
+  for (let s = 1; s <= steps; s++) {
+    const f = s / steps
+    const curr = latLngToVector3Tuple(lat0 + dlat * f, lng0 + dlng * f, radius)
+    out.push(prev[0], prev[1], prev[2], curr[0], curr[1], curr[2])
+    prev = curr
+  }
+}
+
+function multiLineToPositions(mls: MultiLineString, radius: number): Float32Array {
+  const out: number[] = []
+  for (const line of mls.coordinates) {
+    for (let i = 1; i < line.length; i++) {
+      const [lng0, lat0] = line[i - 1]
+      const [lng1, lat1] = line[i]
+      pushSubdividedLine(out, lng0, lat0, lng1, lat1, radius)
+    }
+  }
+  return new Float32Array(out)
+}
+
+function getVectorGlobeBuffers(): VectorGlobeBuffers {
+  if (cachedVectorGlobeBuffers) return cachedVectorGlobeBuffers
+
+  const topology = worldAtlasData as unknown as Topology<{
+    countries: GeometryCollection<{ name?: string }>
+  }>
+  const coastMls = mesh(topology, topology.objects.countries, (a, b) => a === b)
+  const borderMls = mesh(topology, topology.objects.countries, (a, b) => a !== b)
+
+  const graticule: number[] = []
+  const graticuleR = GLOBE_RADIUS * 1.0014
+  for (let lng = -180; lng < 180; lng += 15) {
+    for (let lat = -84; lat < 84; lat += 3) {
+      const p0 = latLngToVector3Tuple(lat, lng, graticuleR)
+      const p1 = latLngToVector3Tuple(lat + 3, lng, graticuleR)
+      graticule.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2])
+    }
+  }
+  for (let lat = -75; lat <= 75; lat += 15) {
+    if (lat === 0) continue
+    for (let lng = -180; lng < 180; lng += 3) {
+      const p0 = latLngToVector3Tuple(lat, lng, graticuleR)
+      const p1 = latLngToVector3Tuple(lat, lng + 3, graticuleR)
+      graticule.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2])
+    }
+  }
+
+  const equator: number[] = []
+  const equatorR = GLOBE_RADIUS * 1.0016
+  for (let lng = -180; lng < 180; lng += 3) {
+    const p0 = latLngToVector3Tuple(0, lng, equatorR)
+    const p1 = latLngToVector3Tuple(0, lng + 3, equatorR)
+    equator.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2])
+  }
+
+  cachedVectorGlobeBuffers = {
+    coastPositions: multiLineToPositions(coastMls, GLOBE_RADIUS * 1.0026),
+    borderPositions: multiLineToPositions(borderMls, GLOBE_RADIUS * 1.0020),
+    graticulePositions: new Float32Array(graticule),
+    equatorPositions: new Float32Array(equator),
+  }
+  return cachedVectorGlobeBuffers
+}
+
 function buildWorldTexture(activeContinent: Continent | 'all', highRes = false): HTMLCanvasElement {
   const width = highRes ? 4096 : 2048
   const height = highRes ? 2048 : 1024
-  const scale = width / 2048
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -135,37 +220,7 @@ function buildWorldTexture(activeContinent: Continent | 'all', highRes = false):
   ctx.fillStyle = oceanGrad
   ctx.fillRect(0, 0, width, height)
 
-  // Lat/Lng graticule every 15 degrees
-  ctx.strokeStyle = 'rgba(197, 160, 89, 0.08)'
-  ctx.lineWidth = 1
-  for (let lng = -180; lng <= 180; lng += 15) {
-    const x = ((lng + 180) / 360) * width
-    ctx.beginPath()
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x, height)
-    ctx.stroke()
-  }
-  for (let lat = -75; lat <= 75; lat += 15) {
-    const y = ((90 - lat) / 180) * height
-    ctx.beginPath()
-    ctx.moveTo(0, y)
-    ctx.lineTo(width, y)
-    ctx.stroke()
-  }
-
-  // Subtle dashed equator
-  const eqY = height / 2
-  ctx.save()
-  ctx.strokeStyle = 'rgba(197, 160, 89, 0.28)'
-  ctx.setLineDash([8, 8])
-  ctx.lineWidth = 1.5
-  ctx.beginPath()
-  ctx.moveTo(0, eqY)
-  ctx.lineTo(width, eqY)
-  ctx.stroke()
-  ctx.restore()
-
-  // Helper to project GeoJSON ring to equirectangular canvas
+  // Helper to project GeoJSON ring to equirectangular canvas (solid fills only; borders/coastlines are crisp 3D vectors)
   const drawRing = (ring: Position[]) => {
     if (!ring || ring.length === 0) return
     for (let i = 0; i < ring.length; i++) {
@@ -214,15 +269,10 @@ function buildWorldTexture(activeContinent: Continent | 'all', highRes = false):
 
     if (isHighlighted) {
       ctx.fillStyle = 'rgba(197, 160, 89, 0.28)'
-      ctx.strokeStyle = 'rgba(229, 194, 118, 0.88)'
-      ctx.lineWidth = 1.5 * scale
     } else {
       ctx.fillStyle = continent === 'Antarctica' ? '#1d2332' : '#242c3d'
-      ctx.strokeStyle = 'rgba(197, 160, 89, 0.46)'
-      ctx.lineWidth = 0.85 * scale
     }
     ctx.fill('evenodd')
-    ctx.stroke()
   }
 
   return canvas
@@ -296,6 +346,10 @@ export default function WorldGlobe3D({
   const pulseRingMatRef = useRef<THREE.MeshBasicMaterial | null>(null)
   const atmosMatRef = useRef<THREE.ShaderMaterial | null>(null)
   const reentryMatRef = useRef<THREE.ShaderMaterial | null>(null)
+  const borderMatRef = useRef<THREE.LineBasicMaterial | null>(null)
+  const coastMatRef = useRef<THREE.LineBasicMaterial | null>(null)
+  const graticuleMatRef = useRef<THREE.LineBasicMaterial | null>(null)
+  const equatorMatRef = useRef<THREE.LineBasicMaterial | null>(null)
   const starsRef = useRef<THREE.Points | null>(null)
   const diveTargetRef = useRef(diveTarget)
   const diveStateRef = useRef<{
@@ -484,7 +538,7 @@ export default function WorldGlobe3D({
     const width = container.clientWidth || 640
     const heightPx = container.clientHeight || 520
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768
-    const sphereSegs = 64
+    const sphereSegs = isMobileViewport ? 72 : 96
 
     const scene = new THREE.Scene()
     // near = 0.005 evita cualquier recorte de geometría al rasar las nubes a baja órbita
@@ -581,6 +635,52 @@ export default function WorldGlobe3D({
     })
     const earthMesh = new THREE.Mesh(earthGeo, earthMat)
     scene.add(earthMesh)
+
+    // Crisp 3D vector graticule, equator, country borders & coastlines (resolution-independent at any zoom)
+    const vecBuf = getVectorGlobeBuffers()
+    const graticuleGeo = new THREE.BufferGeometry()
+    graticuleGeo.setAttribute('position', new THREE.BufferAttribute(vecBuf.graticulePositions, 3))
+    const graticuleMat = new THREE.LineBasicMaterial({
+      color: 0xc5a059,
+      transparent: true,
+      opacity: 0.09,
+      depthWrite: false,
+    })
+    scene.add(new THREE.LineSegments(graticuleGeo, graticuleMat))
+    graticuleMatRef.current = graticuleMat
+
+    const equatorGeo = new THREE.BufferGeometry()
+    equatorGeo.setAttribute('position', new THREE.BufferAttribute(vecBuf.equatorPositions, 3))
+    const equatorMat = new THREE.LineBasicMaterial({
+      color: 0xc5a059,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    })
+    scene.add(new THREE.LineSegments(equatorGeo, equatorMat))
+    equatorMatRef.current = equatorMat
+
+    const borderGeo = new THREE.BufferGeometry()
+    borderGeo.setAttribute('position', new THREE.BufferAttribute(vecBuf.borderPositions, 3))
+    const borderMat = new THREE.LineBasicMaterial({
+      color: 0xd4bc84,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    })
+    scene.add(new THREE.LineSegments(borderGeo, borderMat))
+    borderMatRef.current = borderMat
+
+    const coastGeo = new THREE.BufferGeometry()
+    coastGeo.setAttribute('position', new THREE.BufferAttribute(vecBuf.coastPositions, 3))
+    const coastMat = new THREE.LineBasicMaterial({
+      color: 0xe0c17a,
+      transparent: true,
+      opacity: 0.74,
+      depthWrite: false,
+    })
+    scene.add(new THREE.LineSegments(coastGeo, coastMat))
+    coastMatRef.current = coastMat
 
     // Capa realista de dispersión atmosférica Rayleigh + sistemas sinópticos de nubes 3D (optimizada para GPU móvil y escritorio)
     const reentryGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.011, sphereSegs, sphereSegs)
@@ -718,7 +818,23 @@ export default function WorldGlobe3D({
     pinsGroupRef.current = pinsGroup
 
     const disposables: Array<{ dispose: () => void }> = [
-      starGeo, starMat, earthGeo, earthMat, reentryGeo, reentryMat, atmosGeo, atmosMat, earthTexture,
+      starGeo,
+      starMat,
+      earthGeo,
+      earthMat,
+      graticuleGeo,
+      graticuleMat,
+      equatorGeo,
+      equatorMat,
+      borderGeo,
+      borderMat,
+      coastGeo,
+      coastMat,
+      reentryGeo,
+      reentryMat,
+      atmosGeo,
+      atmosMat,
+      earthTexture,
     ]
 
     // Shared geometries for beacon & pins
@@ -915,8 +1031,10 @@ export default function WorldGlobe3D({
       const camDistNow = camera.position.length()
       const altitude = Math.max(0.08, camDistNow - GLOBE_RADIUS)
       const basePinScale = Math.max(0.14, Math.min(1.12, Math.pow(altitude / 1.55, 0.85)))
+      const detailZoom = Math.max(0, Math.min(1, (2.2 - camDistNow) / (2.2 - MIN_GLOBE_DIST)))
       const pulse = 1 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.6))
       let effectivePinScale = basePinScale
+      let vectorFade = 1
 
       const dive = diveStateRef.current
       if (dive.active) {
@@ -972,6 +1090,7 @@ export default function WorldGlobe3D({
 
         // Velo atmosférico y nubes 3D retrasados para mantener continentes nítidos durante el acercamiento orbital
         reentryMat.uniforms.uReentry.value = smoothstep(0.36, 0.86, progress)
+        vectorFade = 1 - smoothstep(0.45, 0.80, progress)
         const pinRetract = smoothstep(0.46, 0.78, progress)
         effectivePinScale = basePinScale * (1 - 0.85 * pinRetract)
         pinsGroup.scale.setScalar(1)
@@ -1022,6 +1141,19 @@ export default function WorldGlobe3D({
 
       for (const node of pinNodesRef.current) {
         node.scale.setScalar(effectivePinScale)
+      }
+
+      if (borderMatRef.current) {
+        borderMatRef.current.opacity = (0.34 + detailZoom * 0.42) * vectorFade
+      }
+      if (coastMatRef.current) {
+        coastMatRef.current.opacity = (0.72 + detailZoom * 0.22) * vectorFade
+      }
+      if (graticuleMatRef.current) {
+        graticuleMatRef.current.opacity = 0.09 * (1 - detailZoom * 0.45) * vectorFade
+      }
+      if (equatorMatRef.current) {
+        equatorMatRef.current.opacity = 0.24 * (1 - detailZoom * 0.45) * vectorFade
       }
 
       renderer.render(scene, camera)
@@ -1103,6 +1235,10 @@ export default function WorldGlobe3D({
       pulseRingMatRef.current = null
       atmosMatRef.current = null
       reentryMatRef.current = null
+      borderMatRef.current = null
+      coastMatRef.current = null
+      graticuleMatRef.current = null
+      equatorMatRef.current = null
       starsRef.current = null
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)

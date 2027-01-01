@@ -605,7 +605,7 @@ export default function OriginLocationPicker({
               <div style={{ height: '240px', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-default)' }}>
                 <InteractiveLeafletMap
                   mode={miniMapMode}
-                  baseLayer={miniMapMode === 'la-union' ? 'satellite' : 'dark'}
+                  baseLayer="satellite"
                   markers={[]}
                   initialView={miniMapFocusCoords}
                   focusCoords={miniMapFocusCoords}

@@ -319,6 +319,7 @@ export default function OrbitalDescentOverlay({
     const canvas = canvasRef.current
     if (!canvas) return
 
+    const mountOrigin = startedAt > 0 ? startedAt : performance.now()
     let localFallbackStart: number | null = null
     const getProgress = () => {
       const now = performance.now()
@@ -326,8 +327,8 @@ export default function OrbitalDescentOverlay({
       if (syncedStart != null) {
         return clamp01((now - syncedStart) / durationMs)
       }
-      // Esperar brevemente al primer frame real del globo 3D (evita saltos en móvil)
-      if (now - startedAt < 900) {
+      // Esperar al primer frame real del globo 3D (carga inicial de chunk WebGL en deep links)
+      if (now - mountOrigin < 2200) {
         return 0
       }
       // Si el globo WebGL nunca arrancó, avanzar igualmente con reloj propio

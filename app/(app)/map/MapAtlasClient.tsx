@@ -163,10 +163,47 @@ export default function MapAtlasClient({
   const paramLat = searchParams.get('lat')
   const paramLng = searchParams.get('lng')
 
+  const initialDeepLinkDive = useMemo(() => {
+    const matchedMine = initialMineParam ? initialMines.find(m => m.id === initialMineParam) ?? null : null
+    const parsedLat = paramLat ? parseFloat(paramLat) : NaN
+    const parsedLng = paramLng ? parseFloat(paramLng) : NaN
+    const lat =
+      matchedMine && isValidLatLng(matchedMine.latitude, matchedMine.longitude)
+        ? matchedMine.latitude
+        : parsedLat
+    const lng =
+      matchedMine && isValidLatLng(matchedMine.latitude, matchedMine.longitude)
+        ? matchedMine.longitude
+        : parsedLng
+
+    if (!isValidLatLng(lat, lng)) return null
+
+    const inSierra = matchedMine
+      ? isSierraMineraMine(matchedMine)
+      : lat >= 37.55 && lat <= 37.66 && lng >= -0.95 && lng <= -0.76
+    const targetMode: 'world' | 'la-union' = inSierra ? 'la-union' : 'world'
+    const initialZoom = inSierra ? 13 : matchedMine ? 11 : 10
+    const finalZoom = inSierra ? 15 : matchedMine ? 13 : 12
+
+    return {
+      id: `deeplink-${matchedMine?.id ?? initialSpecimenParam ?? 'loc'}`,
+      mine: matchedMine,
+      orphanId: !matchedMine ? (initialSpecimenParam ?? null) : null,
+      lat,
+      lng,
+      initialZoom,
+      finalZoom,
+      targetMode,
+      startedAt: 0,
+      fadingGlobe: false,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const [mines, setMines] = useState<Mine[]>(initialMines)
   const [migrationPending, setMigrationPending] = useState(initialMigrationPending)
-  const [viewMode, setViewMode] = useState<ViewMode>(initialView)
-  const [baseLayer, setBaseLayer] = useState<BaseLayerKey>(initialView === 'la-union' ? 'satellite' : 'dark')
+  const [viewMode, setViewMode] = useState<ViewMode>(initialDeepLinkDive ? 'globe' : initialView)
+  const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('satellite')
   const [activeContinent, setActiveContinent] = useState<Continent | 'all'>('all')
   const [activeSector, setActiveSector] = useState<string>('all')
   const [activeMineralFilter, setActiveMineralFilter] = useState<string | null>(null)
@@ -177,16 +214,21 @@ export default function MapAtlasClient({
   })
   const [searchQuery, setSearchQuery] = useState('')
   const [onlyWithSpecimens, setOnlyWithSpecimens] = useState(false)
-  const [selectedMineId, setSelectedMineId] = useState<string | null>(initialMineParam)
-  const [highlightedMineId, setHighlightedMineId] = useState<string | null>(initialMineParam)
+  const [selectedMineId, setSelectedMineId] = useState<string | null>(
+    initialDeepLinkDive ? null : initialMineParam
+  )
+  const [highlightedMineId, setHighlightedMineId] = useState<string | null>(
+    initialDeepLinkDive ? (initialDeepLinkDive.mine?.id ?? null) : initialMineParam
+  )
   const [selectedOrphanId, setSelectedOrphanId] = useState<string | null>(
-    !initialMineParam && initialSpecimenParam ? initialSpecimenParam : null
+    initialDeepLinkDive ? null : !initialMineParam && initialSpecimenParam ? initialSpecimenParam : null
   )
   const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number; zoom?: number; duration?: number } | null>(() => {
+    if (initialDeepLinkDive) return null
     const lat = paramLat ? parseFloat(paramLat) : NaN
     const lng = paramLng ? parseFloat(paramLng) : NaN
     if (isValidLatLng(lat, lng)) {
-      return { lat, lng, zoom: initialView === 'la-union' ? 15 : 8 }
+      return { lat, lng, zoom: initialView === 'la-union' ? 15 : 12 }
     }
     return null
   })
@@ -208,7 +250,7 @@ export default function MapAtlasClient({
     targetMode: 'world' | 'la-union'
     startedAt: number
     fadingGlobe: boolean
-  } | null>(null)
+  } | null>(initialDeepLinkDive)
   const diveFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const diveSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const diveClockRef = useRef<number | null>(null)
@@ -670,6 +712,17 @@ export default function MapAtlasClient({
     handleDivePeak()
   }, [handleDivePeak])
 
+  // Si llegamos desde la ficha de un ejemplar con coordenadas, activar red de seguridad y centrar viewport en móvil
+  useEffect(() => {
+    if (!orbitalDiveRef.current) return
+    diveSafetyTimerRef.current = setTimeout(() => {
+      handleDivePeak()
+    }, 4800)
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      mapViewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [handleDivePeak])
+
   const handleSelectView = (next: ViewMode) => {
     clearDiveTimer()
     setOrbitalDive(null)
@@ -678,8 +731,6 @@ export default function MapAtlasClient({
     if (next === 'la-union') {
       setBaseLayer('satellite')
       setActiveSector('all')
-    } else if (next === 'world' && baseLayer === 'topo') {
-      setBaseLayer('dark')
     }
   }
 
