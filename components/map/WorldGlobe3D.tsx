@@ -39,7 +39,7 @@ interface WorldGlobe3DProps {
   pins: GlobePin[]
   activeContinent: Continent | 'all'
   selectedMineId: string | null
-  diveTarget?: { lat: number; lng: number; id: string } | null
+  diveTarget?: { lat: number; lng: number; id: string; startedAt: number } | null
   onDiveProgress?: (info: OrbitalDiveProgress) => void
   onDivePeak?: () => void
   onDiveComplete?: () => void
@@ -233,24 +233,22 @@ export default function WorldGlobe3D({
     endDir: THREE.Vector3
     startRadius: number
     startFov: number
-    lastEmitMs: number
     peaked: boolean
     completed: boolean
   }>({
     active: false,
     id: '',
     startMs: 0,
-    durationMs: 1650,
+    durationMs: 3400,
     startDir: new THREE.Vector3(0, 0, 1),
     endDir: new THREE.Vector3(0, 0, 1),
     startRadius: 2.55,
     startFov: 42,
-    lastEmitMs: 0,
     peaked: false,
     completed: false,
   })
 
-  const beginDiveIfReady = useCallback((target: { lat: number; lng: number; id: string } | null) => {
+  const beginDiveIfReady = useCallback((target: { lat: number; lng: number; id: string; startedAt: number } | null) => {
     const cam = cameraRef.current
     const controls = controlsRef.current
     isDivingRef.current = Boolean(target)
@@ -288,13 +286,12 @@ export default function WorldGlobe3D({
     diveStateRef.current = {
       active: true,
       id: target.id,
-      startMs: performance.now(),
-      durationMs: 1650,
+      startMs: target.startedAt || performance.now(),
+      durationMs: 3400,
       startDir,
       endDir,
       startRadius,
       startFov: cam.fov,
-      lastEmitMs: 0,
       peaked: false,
       completed: false,
     }
@@ -653,9 +650,10 @@ export default function WorldGlobe3D({
     const stepQuat = new THREE.Quaternion()
     const diveCurrentDir = new THREE.Vector3()
     const goldColor = new THREE.Color(0xc5a059)
-    const skyBlueColor = new THREE.Color(0x8ec5ff)
+    const skyBlueColor = new THREE.Color(0x4ea8ff)
+    const cyanAtmoColor = new THREE.Color(0xbde6ff)
     const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
-    const easeInOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2
+    const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
     // Animation loop
     let animId = 0
@@ -677,36 +675,31 @@ export default function WorldGlobe3D({
         const progress = Math.min(1, (now - dive.startMs) / dive.durationMs)
 
         // Rotación suave y continua que se alinea sobre la mina mientras nos acercamos
-        const rotT = Math.min(1, progress / 0.62)
+        const rotT = Math.min(1, progress / 0.56)
         const rotEased = easeOutCubic(rotT)
         diveQuat.setFromUnitVectors(dive.startDir, dive.endDir)
         stepQuat.slerpQuaternions(identityQuat, diveQuat, rotEased)
         diveCurrentDir.copy(dive.startDir).applyQuaternion(stepQuat).normalize()
 
         // Acercamiento exponencial continuo (velocidad óptica uniforme estilo Google Earth)
-        const zoomEased = easeInOutSine(progress)
-        const radius = dive.startRadius * Math.pow(1.05 / dive.startRadius, zoomEased)
+        const zoomEased = easeInOutCubic(progress)
+        const radius = dive.startRadius * Math.pow(1.045 / dive.startRadius, zoomEased)
         camera.position.copy(diveCurrentDir.multiplyScalar(radius))
         camera.lookAt(0, 0, 0)
 
-        // Apertura sutil de FOV y atmósfera azul cielo suave sin destellos agresivos
-        camera.fov = dive.startFov + (50 - dive.startFov) * zoomEased
+        // Apertura suave de FOV y resplandor atmosférico vivo (oro -> azul cielo -> cian)
+        camera.fov = dive.startFov + (56 - dive.startFov) * zoomEased
         camera.updateProjectionMatrix()
 
-        atmosMat.uniforms.glowIntensity.value = 1.0 + Math.sin(progress * Math.PI) * 0.65
-        atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, Math.min(1, progress * 1.25))
-        stars.scale.setScalar(1.0 + zoomEased * 0.08)
-
-        const phase: 'orbit' | 'atmosphere' | 'arrival' =
-          progress < 0.42 ? 'orbit' : progress < 0.78 ? 'atmosphere' : 'arrival'
-        const altitudeKm = Math.max(10, Math.round(12500 * Math.pow(0.0008, zoomEased)))
-
-        if (now - dive.lastEmitMs >= 32 || progress >= 1) {
-          dive.lastEmitMs = now
-          onDiveProgressRef.current?.({ progress, phase, altitudeKm })
+        atmosMat.uniforms.glowIntensity.value = 1.0 + Math.pow(Math.sin(Math.min(1, progress) * Math.PI * 0.9), 0.72) * 2.2
+        if (progress < 0.55) {
+          atmosMat.uniforms.glowColor.value.copy(goldColor).lerp(skyBlueColor, progress / 0.55)
+        } else {
+          atmosMat.uniforms.glowColor.value.copy(skyBlueColor).lerp(cyanAtmoColor, (progress - 0.55) / 0.45)
         }
+        stars.scale.setScalar(1.0 + zoomEased * 0.1)
 
-        if (progress >= 0.68 && !dive.peaked) {
+        if (progress >= 0.86 && !dive.peaked) {
           dive.peaked = true
           onDivePeakRef.current?.()
         }

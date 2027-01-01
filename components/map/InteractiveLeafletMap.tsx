@@ -45,6 +45,7 @@ interface InteractiveLeafletMapProps {
   activeSector?: string
   selectedId?: string | null
   initialView?: { lat: number; lng: number; zoom: number } | null
+  diveInitialView?: { lat: number; lng: number; zoom: number; id: string } | null
   focusCoords?: { lat: number; lng: number; zoom?: number; duration?: number } | null
   pickMode?: boolean
   pickedCoords?: { lat: number; lng: number } | null
@@ -115,6 +116,7 @@ export default function InteractiveLeafletMap({
   activeSector = 'all',
   selectedId = null,
   initialView = null,
+  diveInitialView = null,
   focusCoords = null,
   pickMode = false,
   pickedCoords = null,
@@ -132,8 +134,14 @@ export default function InteractiveLeafletMap({
   const onSelectMarkerRef = useRef(onSelectMarker)
   const onPickCoordsRef = useRef(onPickCoords)
   const pickModeRef = useRef(pickMode)
-  const didSkipInitialModeFitRef = useRef(false)
-  const hasInitialTargetRef = useRef(Boolean(initialView || focusCoords))
+  const prevModeRef = useRef(mode)
+  const prevContinentRef = useRef(activeContinent)
+  const prevSectorRef = useRef(activeSector)
+  const diveInitialViewRef = useRef(diveInitialView)
+
+  useEffect(() => {
+    diveInitialViewRef.current = diveInitialView
+  }, [diveInitialView])
 
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number } | null>(null)
 
@@ -146,20 +154,21 @@ export default function InteractiveLeafletMap({
     const el = containerRef.current
     if (!el || mapRef.current) return
 
+    const startView = diveInitialView ?? initialView
     const map = L.map(el, {
-      center: initialView
-        ? [initialView.lat, initialView.lng]
+      center: startView
+        ? [startView.lat, startView.lng]
         : mode === 'la-union'
           ? SIERRA_MINERA_CENTER
           : [28, 5],
-      zoom: initialView ? initialView.zoom : mode === 'la-union' ? 13 : 2,
+      zoom: startView ? startView.zoom : mode === 'la-union' ? 13 : 2,
       minZoom: 2,
       maxZoom: 19,
       zoomControl: true,
       worldCopyJump: true,
     })
 
-    if (!initialView && mode === 'la-union') {
+    if (!startView && mode === 'la-union') {
       map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [24, 24] })
     }
 
@@ -301,15 +310,28 @@ export default function InteractiveLeafletMap({
     }
   }, [mode, laUnionLayers.perimeter, laUnionLayers.camino33, laUnionLayers.landmarks])
 
-  // Fit bounds on explicit mode switch (preserve initial landing view on first mount)
+  // Preload satellite tiles silently at dive initial coords when an orbital dive starts
+  const diveId = diveInitialView?.id ?? null
+  useEffect(() => {
+    const map = mapRef.current
+    const target = diveInitialViewRef.current
+    if (!map || !diveId || !target) return
+    prevModeRef.current = mode
+    prevContinentRef.current = activeContinent
+    prevSectorRef.current = activeSector
+    map.stop()
+    map.setView([target.lat, target.lng], target.zoom, { animate: false })
+    map.invalidateSize({ animate: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diveId])
+
+  // Fit bounds only when mode genuinely changes (never interrupt or undo an orbital dive)
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (!didSkipInitialModeFitRef.current && hasInitialTargetRef.current) {
-      didSkipInitialModeFitRef.current = true
-      return
-    }
-    didSkipInitialModeFitRef.current = true
+    if (prevModeRef.current === mode) return
+    prevModeRef.current = mode
+    if (diveInitialView) return
     const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
     if (mode === 'la-union') {
       map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
@@ -319,11 +341,13 @@ export default function InteractiveLeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
 
-  // Fly to continent in world mode
+  // Fly to continent only when activeContinent genuinely changes in world mode
   useEffect(() => {
     const map = mapRef.current
-    if (!map || mode !== 'world') return
-    if (hasInitialTargetRef.current && activeContinent === 'all') return
+    if (!map) return
+    if (prevContinentRef.current === activeContinent) return
+    prevContinentRef.current = activeContinent
+    if (diveInitialView || mode !== 'world') return
     if (activeContinent === 'all') {
       map.setView([28, 5], typeof window !== 'undefined' && window.innerWidth <= 768 ? 1 : 2, { animate: true })
       return
@@ -333,12 +357,16 @@ export default function InteractiveLeafletMap({
       const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
       map.fitBounds(cfg.bounds, { padding: [pad, pad], animate: true })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeContinent, mode])
 
-  // Fly to sector in Sierra Minera mode
+  // Fly to sector only when activeSector genuinely changes in Sierra Minera mode
   useEffect(() => {
     const map = mapRef.current
-    if (!map || mode !== 'la-union') return
+    if (!map) return
+    if (prevSectorRef.current === activeSector) return
+    prevSectorRef.current = activeSector
+    if (diveInitialView || mode !== 'la-union') return
     if (!activeSector || activeSector === 'all') {
       const pad = typeof window !== 'undefined' && window.innerWidth <= 768 ? 12 : 24
       map.fitBounds(SIERRA_MINERA_BOUNDS, { padding: [pad, pad], animate: true })
@@ -348,15 +376,16 @@ export default function InteractiveLeafletMap({
     if (sec) {
       map.flyTo(sec.center, sec.zoom, { duration: 0.85 })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSector, mode])
 
   // Focus specific coordinates when requested
   useEffect(() => {
     const map = mapRef.current
     if (!map || !focusCoords) return
-    map.flyTo([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? (mode === 'la-union' ? 15 : 8), {
-      duration: focusCoords.duration ?? 0.85,
-      easeLinearity: 0.25,
+    map.flyTo([focusCoords.lat, focusCoords.lng], focusCoords.zoom ?? (mode === 'la-union' ? 15 : 13), {
+      duration: focusCoords.duration ?? 0.95,
+      easeLinearity: 0.32,
     })
   }, [focusCoords, mode])
 

@@ -42,7 +42,10 @@ import {
   isSierraMineraMine,
   type ParsedMineDraft,
 } from '@/lib/geo/sierra-minera-seed'
-import type { GlobePin, OrbitalDiveProgress } from '@/components/map/WorldGlobe3D'
+import type { GlobePin } from '@/components/map/WorldGlobe3D'
+
+const ORBITAL_DIVE_TOTAL_MS = 5000
+const ORBITAL_DIVE_POST_PEAK_MS = 2080
 import type { BaseLayerKey, LaUnionLayersConfig, MapMarkerItem } from '@/components/map/InteractiveLeafletMap'
 import OrbitalDescentOverlay from '@/components/map/OrbitalDescentOverlay'
 import AddMineModal from '@/components/map/AddMineModal'
@@ -194,16 +197,12 @@ export default function MapAtlasClient({
   const [orbitalDive, setOrbitalDive] = useState<{
     id: string
     mine: Mine | null
-    title: string
-    subtitle: string
     lat: number
     lng: number
     initialZoom: number
     finalZoom: number
     targetMode: 'world' | 'la-union'
-    phase: 'orbit' | 'atmosphere' | 'arrival'
-    progress: number
-    altitudeKm: number
+    startedAt: number
     fadingGlobe: boolean
   } | null>(null)
   const diveFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -490,13 +489,13 @@ export default function MapAtlasClient({
     clearDiveTimer()
     const targetMode: 'world' | 'la-union' = isSierraMineraMine(mine) ? 'la-union' : 'world'
     const finalZoom = targetMode === 'la-union' ? 15 : 13
-    const initialZoom = targetMode === 'la-union' ? 10 : 7
-    const subtitle = mine.sector || mine.district || mine.country
+    const initialZoom = targetMode === 'la-union' ? 11 : 8
     // Cerrar inmediatamente la pestaña/sheet de información para no tapar el descenso
     setSelectedOrphanId(null)
     setSelectedMineId(null)
     setHighlightedMineId(mine.id)
     setPickForNewMine(false)
+    setFocusCoords(null)
     setBaseLayer('satellite')
 
     if (activeContinent !== 'all' && activeContinent !== mine.continent) {
@@ -523,18 +522,14 @@ export default function MapAtlasClient({
 
     setViewMode('globe')
     setOrbitalDive({
-      id: mine.id,
+      id: `${mine.id}-${Date.now()}`,
       mine,
-      title: mine.name,
-      subtitle,
       lat: mine.latitude,
       lng: mine.longitude,
       initialZoom,
       finalZoom,
       targetMode,
-      phase: 'orbit',
-      progress: 0,
-      altitudeKm: 12500,
+      startedAt: performance.now(),
       fadingGlobe: false,
     })
 
@@ -573,20 +568,17 @@ export default function MapAtlasClient({
       return
     }
 
+    setFocusCoords(null)
     setViewMode('globe')
     setOrbitalDive({
-      id: 'zone-sierra-minera',
+      id: `zone-sierra-minera-${Date.now()}`,
       mine: null,
-      title: 'Sierra Minera de Cartagena–La Unión',
-      subtitle: 'Región de Murcia · Distrito minero',
       lat,
       lng,
       initialZoom: 9,
       finalZoom: 13,
       targetMode: 'la-union',
-      phase: 'orbit',
-      progress: 0,
-      altitudeKm: 12500,
+      startedAt: performance.now(),
       fadingGlobe: false,
     })
 
@@ -595,27 +587,15 @@ export default function MapAtlasClient({
     }
   }, [clearDiveTimer, finishOrbitalDiveNow, viewMode])
 
-  const handleDiveProgress = useCallback((info: OrbitalDiveProgress) => {
-    setOrbitalDive(prev => {
-      if (!prev || prev.fadingGlobe) return prev
-      return {
-        ...prev,
-        phase: info.phase,
-        progress: info.progress,
-        altitudeKm: info.altitudeKm,
-      }
-    })
-  }, [])
-
   const handleDivePeak = useCallback(() => {
     const current = orbitalDiveRef.current
     if (!current || current.fadingGlobe) return
-    setOrbitalDive(prev => (prev ? { ...prev, phase: 'arrival', progress: Math.max(prev.progress, 0.72), fadingGlobe: true } : null))
+    setOrbitalDive(prev => (prev ? { ...prev, fadingGlobe: true } : null))
     setFocusCoords({
       lat: current.lat,
       lng: current.lng,
       zoom: current.finalZoom,
-      duration: 1.35,
+      duration: 1.95,
     })
     clearDiveTimer()
     diveFinishTimerRef.current = setTimeout(() => {
@@ -630,7 +610,7 @@ export default function MapAtlasClient({
       }
       setOrbitalDive(null)
       diveFinishTimerRef.current = null
-    }, 760)
+    }, ORBITAL_DIVE_POST_PEAK_MS)
   }, [clearDiveTimer])
 
   const handleDiveComplete = useCallback(() => {
@@ -1083,103 +1063,101 @@ export default function MapAtlasClient({
       {/* Main split workspace: Map viewport + Inspector sidebar */}
       <div className="map-workspace">
         <div className={`map-viewport-card ${orbitalDive ? 'is-orbital-diving' : ''}`}>
-          {viewMode === 'globe' ? (
-            <>
-              {orbitalDive && (
-                <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-                  <InteractiveLeafletMap
-                    key={`dive-map-${orbitalDive.id}`}
-                    mode={orbitalDive.targetMode}
-                    baseLayer="satellite"
-                    markers={diveMapMarkers}
-                    activeContinent="all"
-                    activeSector="all"
-                    selectedId={orbitalDive.mine?.id ?? null}
-                    initialView={{
-                      lat: orbitalDive.lat,
-                      lng: orbitalDive.lng,
-                      zoom: orbitalDive.initialZoom,
-                    }}
-                    focusCoords={orbitalDive.fadingGlobe ? focusCoords : null}
-                    laUnionLayers={laUnionLayers}
-                  />
-                </div>
-              )}
-
-              <div className={orbitalDive ? `orbital-globe-layer ${orbitalDive.fadingGlobe ? 'is-fading' : ''}` : undefined} style={orbitalDive ? undefined : { width: '100%', height: '100%' }}>
-                <WorldGlobe3D
-                  pins={globePins}
-                  activeContinent={activeContinent}
-                  selectedMineId={selectedMineId}
-                  diveTarget={
-                    orbitalDive
+          {(viewMode !== 'globe' || Boolean(orbitalDive)) && (
+            <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+              <InteractiveLeafletMap
+                mode={orbitalDive ? orbitalDive.targetMode : viewMode === 'la-union' ? 'la-union' : 'world'}
+                baseLayer={orbitalDive ? 'satellite' : baseLayer}
+                markers={orbitalDive ? diveMapMarkers : mapMarkers}
+                activeContinent={activeContinent}
+                activeSector={activeSector}
+                selectedId={
+                  orbitalDive
+                    ? (orbitalDive.mine?.id ?? null)
+                    : (selectedMineId ?? highlightedMineId ?? (selectedOrphanId ? `orphan-${selectedOrphanId}` : null))
+                }
+                initialView={
+                  orbitalDive
+                    ? {
+                        lat: orbitalDive.lat,
+                        lng: orbitalDive.lng,
+                        zoom: orbitalDive.initialZoom,
+                      }
+                    : focusCoords
                       ? {
-                          lat: orbitalDive.lat,
-                          lng: orbitalDive.lng,
-                          id: orbitalDive.id,
+                          lat: focusCoords.lat,
+                          lng: focusCoords.lng,
+                          zoom: focusCoords.zoom ?? (viewMode === 'la-union' ? 15 : 13),
                         }
                       : null
-                  }
-                  onDiveProgress={handleDiveProgress}
-                  onDivePeak={handleDivePeak}
-                  onDiveComplete={handleDiveComplete}
-                  onSelectContinent={setActiveContinent}
-                  onSelectPin={pin => {
-                    if (pin.mine) {
-                      startOrbitalDive(pin.mine)
-                    } else if (pin.id.startsWith('orphan-')) {
-                      setSelectedMineId(null)
-                      setSelectedOrphanId(pin.id.replace('orphan-', ''))
-                    }
-                  }}
-                  onOpenSierraMinera={startSierraMineraDive}
-                />
-              </div>
-
-              {orbitalDive && (
-                <OrbitalDescentOverlay
-                  title={orbitalDive.title}
-                  subtitle={orbitalDive.subtitle}
-                  progress={orbitalDive.progress}
-                  fadingGlobe={orbitalDive.fadingGlobe}
-                  onSkip={() => finishOrbitalDiveNow(orbitalDive)}
-                />
-              )}
-            </>
-          ) : (
-            <InteractiveLeafletMap
-              mode={viewMode}
-              baseLayer={baseLayer}
-              markers={mapMarkers}
-              activeContinent={activeContinent}
-              activeSector={activeSector}
-              selectedId={selectedMineId ?? highlightedMineId ?? (selectedOrphanId ? `orphan-${selectedOrphanId}` : null)}
-              initialView={
-                focusCoords
-                  ? {
-                      lat: focusCoords.lat,
-                      lng: focusCoords.lng,
-                      zoom: focusCoords.zoom ?? (viewMode === 'la-union' ? 15 : 13),
-                    }
-                  : null
-              }
-              focusCoords={focusCoords}
-              pickMode={pickForNewMine}
-              pickedCoords={newMineCoords}
-              laUnionLayers={laUnionLayers}
-              onPickCoords={coords => {
-                setNewMineCoords(coords)
-                setPickForNewMine(false)
-                setIsAddMineOpen(true)
-              }}
-              onSelectMarker={marker => {
-                if (marker.mine) {
-                  handleSelectMine(marker.mine, true)
-                } else if (marker.isOrphanSpecimen) {
-                  setSelectedMineId(null)
-                  setSelectedOrphanId(marker.id.replace('orphan-', ''))
                 }
-              }}
+                diveInitialView={
+                  orbitalDive
+                    ? {
+                        lat: orbitalDive.lat,
+                        lng: orbitalDive.lng,
+                        zoom: orbitalDive.initialZoom,
+                        id: orbitalDive.id,
+                      }
+                    : null
+                }
+                focusCoords={orbitalDive ? (orbitalDive.fadingGlobe ? focusCoords : null) : focusCoords}
+                pickMode={pickForNewMine}
+                pickedCoords={newMineCoords}
+                laUnionLayers={laUnionLayers}
+                onPickCoords={coords => {
+                  setNewMineCoords(coords)
+                  setPickForNewMine(false)
+                  setIsAddMineOpen(true)
+                }}
+                onSelectMarker={marker => {
+                  if (marker.mine) {
+                    handleSelectMine(marker.mine, true)
+                  } else if (marker.isOrphanSpecimen) {
+                    setSelectedMineId(null)
+                    setSelectedOrphanId(marker.id.replace('orphan-', ''))
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {viewMode === 'globe' && (
+            <div className={orbitalDive ? `orbital-globe-layer ${orbitalDive.fadingGlobe ? 'is-fading' : ''}` : undefined} style={orbitalDive ? undefined : { width: '100%', height: '100%' }}>
+              <WorldGlobe3D
+                pins={globePins}
+                activeContinent={activeContinent}
+                selectedMineId={selectedMineId}
+                diveTarget={
+                  orbitalDive
+                    ? {
+                        lat: orbitalDive.lat,
+                        lng: orbitalDive.lng,
+                        id: orbitalDive.id,
+                        startedAt: orbitalDive.startedAt,
+                      }
+                    : null
+                }
+                onDivePeak={handleDivePeak}
+                onDiveComplete={handleDiveComplete}
+                onSelectContinent={setActiveContinent}
+                onSelectPin={pin => {
+                  if (pin.mine) {
+                    startOrbitalDive(pin.mine)
+                  } else if (pin.id.startsWith('orphan-')) {
+                    setSelectedMineId(null)
+                    setSelectedOrphanId(pin.id.replace('orphan-', ''))
+                  }
+                }}
+                onOpenSierraMinera={startSierraMineraDive}
+              />
+            </div>
+          )}
+
+          {orbitalDive && (
+            <OrbitalDescentOverlay
+              startedAt={orbitalDive.startedAt}
+              durationMs={ORBITAL_DIVE_TOTAL_MS}
             />
           )}
         </div>
