@@ -46,6 +46,7 @@ import type { GlobePin } from '@/components/map/WorldGlobe3D'
 
 const ORBITAL_DIVE_TOTAL_MS = 5700
 const ORBITAL_DIVE_POST_PEAK_MS = 2180
+const MINES_LIST_PAGE_SIZE = 12
 import type { BaseLayerKey, LaUnionLayersConfig, MapMarkerItem } from '@/components/map/InteractiveLeafletMap'
 import OrbitalDescentOverlay, { prewarmCloudNoise } from '@/components/map/OrbitalDescentOverlay'
 import AddMineModal from '@/components/map/AddMineModal'
@@ -118,6 +119,7 @@ function getMineMeta(mine: Mine | null | undefined): {
   precision?: 'exacta' | 'aproximada'
   location_note?: string
   mindat_loc_id?: number
+  mindat_scope?: 'mine' | 'zone'
 } {
   if (!mine || !mine.metadata || typeof mine.metadata !== 'object' || Array.isArray(mine.metadata)) {
     return {}
@@ -128,6 +130,7 @@ function getMineMeta(mine: Mine | null | undefined): {
     precision: m.precision === 'aproximada' ? 'aproximada' : m.precision === 'exacta' ? 'exacta' : undefined,
     location_note: typeof m.location_note === 'string' ? m.location_note : undefined,
     mindat_loc_id: typeof m.mindat_loc_id === 'number' ? m.mindat_loc_id : undefined,
+    mindat_scope: m.mindat_scope === 'zone' ? 'zone' : m.mindat_scope === 'mine' ? 'mine' : undefined,
   }
 }
 
@@ -403,6 +406,28 @@ export default function MapAtlasClient({
       return true
     })
   }, [mines, viewMode, activeContinent, activeSector, activeMineralFilter, onlyWithSpecimens, searchQuery, specimensByMineId])
+
+  const minesFilterKey = `${viewMode}|${activeContinent}|${activeSector}|${activeMineralFilter ?? ''}|${onlyWithSpecimens ? '1' : '0'}|${searchQuery}`
+  const [minesPagination, setMinesPagination] = useState<{ key: string; count: number }>({
+    key: minesFilterKey,
+    count: MINES_LIST_PAGE_SIZE,
+  })
+  const visibleMinesCount =
+    minesPagination.key === minesFilterKey ? minesPagination.count : MINES_LIST_PAGE_SIZE
+
+  const visibleMines = useMemo(
+    () => filteredMines.slice(0, visibleMinesCount),
+    [filteredMines, visibleMinesCount]
+  )
+  const remainingMinesCount = Math.max(0, filteredMines.length - visibleMines.length)
+  const nextMinesBatchSize = Math.min(MINES_LIST_PAGE_SIZE, remainingMinesCount)
+
+  const handleLoadMoreMines = () => {
+    setMinesPagination(prev => ({
+      key: minesFilterKey,
+      count: (prev.key === minesFilterKey ? prev.count : MINES_LIST_PAGE_SIZE) + MINES_LIST_PAGE_SIZE,
+    }))
+  }
 
   const filteredOrphans = useMemo(() => {
     const q = normStr(searchQuery)
@@ -1327,7 +1352,7 @@ export default function MapAtlasClient({
                     )}
                     {meta.mindat_loc_id && (
                       <span className="badge badge-violet" style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.6rem' }}>
-                        Mindat #{meta.mindat_loc_id}
+                        {meta.mindat_scope === 'zone' ? 'Mindat zona' : 'Mindat'} #{meta.mindat_loc_id}
                       </span>
                     )}
                     {meta.precision && (
@@ -1529,7 +1554,7 @@ export default function MapAtlasClient({
                   >
                     <ExternalLink size={13} />{' '}
                     {safeExternalUrl.includes('mindat.org')
-                      ? 'Ver ficha en Mindat.org'
+                      ? (meta.mindat_scope === 'zone' ? 'Ver zona en Mindat.org' : 'Ver ficha en Mindat.org')
                       : 'Web oficial / Referencia'}
                   </a>
                 )
@@ -1694,8 +1719,15 @@ export default function MapAtlasClient({
               </div>
 
               {/* Mine list */}
-              <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                {viewMode === 'la-union' ? 'Minas de la Sierra de La Unión' : 'Yacimientos visibles'} ({filteredMines.length})
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                <span>
+                  {viewMode === 'la-union' ? 'Minas de la Sierra de La Unión' : 'Yacimientos visibles'} ({filteredMines.length})
+                </span>
+                {filteredMines.length > 0 && (
+                  <span style={{ fontFamily: 'JetBrains Mono, monospace', opacity: 0.85 }}>
+                    {visibleMines.length}/{filteredMines.length}
+                  </span>
+                )}
               </div>
 
               <div className="map-mine-list">
@@ -1705,7 +1737,7 @@ export default function MapAtlasClient({
                   </p>
                 ) : (
                   <>
-                  {filteredMines.map(mine => {
+                  {visibleMines.map(mine => {
                     const count = specimensByMineId.get(mine.id)?.length ?? 0
                     const meta = getMineMeta(mine)
                     return (
@@ -1744,6 +1776,17 @@ export default function MapAtlasClient({
                       </button>
                     )
                   })}
+
+                  {remainingMinesCount > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleLoadMoreMines}
+                      style={{ width: '100%', marginTop: '0.25rem', justifyContent: 'center', flexShrink: 0 }}
+                    >
+                      Cargar {nextMinesBatchSize} más ({remainingMinesCount} restantes)
+                    </button>
+                  )}
 
                   {filteredOrphans.length > 0 && (
                     <>

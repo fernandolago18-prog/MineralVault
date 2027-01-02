@@ -18,6 +18,10 @@ export interface RawLaUnionMine {
   location_note: string
   minerals: string[]
   fame: string
+  external_url?: string | null
+  mindat_loc_id?: number
+  mindat_txt?: string
+  mindat_scope?: 'mine' | 'zone'
 }
 
 export const SIERRA_MINERA_DISTRICT_NAME = 'Sierra Minera de Cartagena-La Unión'
@@ -180,12 +184,15 @@ export const SIERRA_MINERA_SEED_MINES: Mine[] = (laUnionRawData as RawLaUnionMin
   description: raw.fame,
   main_minerals: raw.minerals,
   access_notes: null,
-  external_url: raw.id === 'lun-01' ? 'https://www.parqueminerodelaunion.es/' : null,
+  external_url: raw.external_url ?? (raw.id === 'lun-01' ? 'https://www.parqueminerodelaunion.es/' : null),
   metadata: {
     code: raw.id,
     precision: raw.precision,
     location_note: raw.location_note,
     source: 'la-union-catalog',
+    ...(raw.mindat_loc_id ? { mindat_loc_id: raw.mindat_loc_id } : {}),
+    ...(raw.mindat_txt ? { mindat_txt: raw.mindat_txt } : {}),
+    ...(raw.mindat_scope ? { mindat_scope: raw.mindat_scope } : {}),
   },
   is_featured_zone: true,
   created_at: '2026-12-31T00:00:00.000Z',

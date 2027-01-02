@@ -4952,11 +4952,14 @@
       "Cuarzo"
     ],
     "access_notes": null,
-    "external_url": null,
+    "external_url": "https://www.mindat.org/loc-105692.html",
     "metadata": {
       "source": "collection-audit",
       "precision": "aproximada",
-      "location_note": "Coordenadas aproximadas del entorno de Los Frailes (Almería)"
+      "location_note": "Coordenadas aproximadas del entorno de Los Frailes (Almería)",
+      "mindat_loc_id": 105692,
+      "mindat_txt": "Cabo de Gata volcanic complex, Níjar, Almería, Andalusia, Spain",
+      "mindat_scope": "zone"
     },
     "is_featured_zone": false
   },
